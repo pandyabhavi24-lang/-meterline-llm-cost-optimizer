@@ -33,3 +33,52 @@
 ### Next Planned Steps (Day 2)
 - Implement `src/types/` domain interfaces and `src/lib/validation/` Zod schemas.
 - Encode verified `PRICING_SOURCES.md` data into `src/lib/pricing/` and build deterministic cost-engine unit tests.
+
+---
+
+## Day 2 — December 20, 2026: Deterministic LLM Cost Calculation Engine
+
+### Work Completed
+1. **Day 1 Audit & Pricing-Integrity Audit:**
+   - Audited `PRICING_SOURCES.md`, `MODEL_TIERS.md`, `ARCHITECTURE.md`, `TESTS.md`, `BUILD_LOG.md`, `package.json`, and existing Day 1 tests.
+   - A follow-up read-only pricing-integrity audit confirmed that **0 of 17** catalog entries have been directly opened and confirmed on their live official provider pricing pages; accordingly, **0 of 17** models are marked `officially_verified` (OpenAI, Anthropic, and Google entries are marked `search_summary_only`; Mistral, DeepSeek, and Qwen Preview entries are marked `unverified`; both Groq GPT-OSS entries are marked `conflicting_sources`).
+   - Marked approximate or unconfirmed capabilities explicitly unavailable (`null` / `false`) in code and documented the classifications in `PRICING_SOURCES.md` Sections 5 and 6.
+2. **Domain Types, Catalog & Decimal-Safe Math:**
+   - Created `src/lib/cost-engine/types.ts` with separate `pricingAvailability` (`"available" | "partial" | "missing"`) and `sourceVerificationStatus` (`"officially_verified" | "search_summary_only" | "conflicting_sources" | "unverified"`) fields, plus `estimateOnly` and `savingsClassification` (`"officially_verified" | "estimate" | "unavailable"`).
+   - Preserved strict unknown-pricing semantics: missing base prices produce `null` monetary fields (never `$0.00`), and when any workload lacks base pricing, complete portfolio totals and savings percentage remain `null` (`pricingStatus: "incomplete"`) with calculable workloads exposed separately in `pricedOnlyTotals` and `display.pricedOnly`.
+   - Created `src/lib/pricing/pricing-data.ts` (`MODEL_CATALOG`, renamed from `VERIFIED_MODELS`) encoding all 17 documented models from `PRICING_SOURCES.md` (preserving DeepSeek's 2-model lineup, Groq's third-party hosted open-weight attribution, explicit `null` long-context batch rates, Anthropic 1-hour cache-write notes, and `effectiveUntil: "2027-01-11"` metadata on `gemini-4-carbon` and `gemini-4-hydrogen` without applying future pricing prematurely).
+   - Created `src/lib/pricing/models.ts` with pure 12-decimal `BigInt` fixed-point arithmetic (no intermediate float round-tripping), deterministic integer request allocation (`allocateIntegerRequests`), deterministic model tie-breaking (`compareCandidateModels`), long-context cliff resolution, and exact execution-segment cost calculation.
+3. **Zod Runtime Validation:**
+   - Created `src/lib/cost-engine/validation.ts` validating model catalogs, workloads, real calendar dates (`isValidCalendarDate`), percentages (`0–100`), integer non-negative request counts, finite non-negative token counts, contradictory cache/batch stacking flags, cached rates above base input without opt-in, incomplete long-context definitions, `officially_verified` requiring `dateLastVerified`, valid model IDs, and duplicate IDs.
+4. **5-Stage Sequential Optimization Pipeline & Recommendation Safeguards:**
+   - Created `src/lib/cost-engine/optimizations/{downgrade,caching,batch,routing,capacity}.ts` and orchestrator `src/lib/cost-engine/calculator.ts`.
+   - Enforced sequential segment state tracking to prevent double counting across downgrade, caching, batch, smart routing (with `modelSwitchSavings` vs. `easyOptimizationDelta` attribution and dual-model `recommendedModels` output), and the flat 20% Meterline committed-capacity assumption.
+   - Excluded `preview` and `conflicting_sources` models from default automatic downgrade and routing recommendations unless explicitly opted in via `includeUnverifiedAndPreviewModels: true` (estimate mode).
+   - Marked results relying on non-`officially_verified`, partial, conflicting, preview, or committed-capacity assumption data as `estimateOnly: true` / `savingsClassification: "estimate"`.
+5. **Automated Tests & Documentation Updates:**
+   - Created `src/test/cost-engine.test.ts` with **27** deterministic cost-engine unit tests using controlled fixtures with independent expected values and `MODEL_CATALOG` integrity checks (**30 total tests** across 3 test files including Day 1 tests).
+   - Updated `TESTS.md`, `ARCHITECTURE.md`, `PRICING_SOURCES.md`, and `BUILD_LOG.md` while keeping Day 1 history intact.
+
+### Quality Checks (Final Run Reported)
+- `npm run lint`: Passed (exit code `0`).
+- `npm run typecheck`: Passed (exit code `0`).
+- `npm test`: Passed (exit code `0` — 3 test files passed, **27 cost-engine tests / 30 total tests passed**, 0 failed).
+- `npm run build`: Passed (exit code `0` — static routes `/` and `/_not-found`).
+- `git diff --check`: Passed (exit code `0`; LF→CRLF notices only).
+
+### Hours Spent
+- **[USER CONFIRMATION NEEDED]:** `__ hours` (please fill in your actual time spent on Day 2).
+
+### Key Decisions & Learnings
+- **[USER CONFIRMATION NEEDED]:** Record your personal takeaways, any surprises from modeling non-stacking/approximate rates, and any blockers encountered.
+
+### Known Issues / Limitations for Review
+- **[USER CONFIRMATION NEEDED]:** Review whether `mistral-small-2603` cached read pricing, `ministral-3b-2512` batch pricing, and `qwen/qwen3.8-27b` cache pricing should remain unavailable until exact official figures are re-verified.
+- **0 of 17** catalog entries are currently `officially_verified`; direct full-page inspection of the 6 official provider pricing pages is still pending.
+- Unresolved **Groq GPT-OSS pricing conflicts** (`openai/gpt-oss-120b`: `$0.33/$0.71/$0.17` vs. `$0.15/$0.60/$0.075`; `openai/gpt-oss-20b`: `$0.17/$0.36/$0.09` vs. `$0.075/$0.30/$0.0375`) and **DeepSeek promo mirror discrepancies** remain unresolved; both Groq GPT-OSS entries are excluded from default recommendations.
+- `qwen/qwen3.8-27b` (`preview`) is excluded from default recommendations; `mistral-large-4-0` retains mixed GA/Public Preview source notes; Anthropic 1-hour cache-write notes on `claude-fable-5-2` (`$16.00/1M`) and `claude-haiku-5-5` (`$0.20/1M` ≤100K, `$1.00/1M` >100K) still need direct official-page confirmation.
+- Cache write fees (Anthropic, Gemini 4 post-Jan 12, 2027, Gemini 3.1 Flash-Lite storage), DeepSeek Peak/Off-Peak UTC splits, `gemini-3.1-flash-lite` audio input rates (`$0.50/1M`), and peak prompt sizes vs. long-context cliffs are warned about rather than modeled; `effectiveUntil` warns but does not yet auto-switch future rates.
+- Long-context batch rates for OpenAI (`>272K`) and `claude-haiku-5-5` (`>100K`) remain explicitly `null`.
+
+### Next Planned Steps (Day 3)
+- Connect the deterministic cost engine to interactive workload intake and results UI.

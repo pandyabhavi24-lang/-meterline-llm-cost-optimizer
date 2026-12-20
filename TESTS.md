@@ -1,6 +1,6 @@
 # Meterline – Testing Strategy & Verification Plan
 
-**Last Updated:** December 18, 2026 (Day 1 Foundation)
+**Last Updated:** December 20, 2026 (Day 2 Deterministic Cost Engine)
 
 ---
 
@@ -23,18 +23,46 @@
 
 ---
 
-## 3. Planned Test Suites (Day 2+)
+## 3. Day 2 Cost Engine Test Coverage
 
-### 3.1 Pricing & Cost Engine Unit Tests (`src/lib/pricing/`)
-- Standard input/output token cost accuracy across all verified models.
-- Context-length threshold cliffs (e.g., OpenAI >272K tokens; Anthropic Haiku 5.5 >100K tokens).
-- Prompt caching break-even calculations (cache write surcharges vs. cache read savings).
-- Batch API discounts and non-stackable constraint rules (e.g., Groq Batch vs. Cache).
-- DeepSeek Peak vs. Off-Peak UTC rate calculations.
+- `src/test/cost-engine.test.ts` (27 deterministic unit tests using controlled pricing fixtures with independent expected values plus `MODEL_CATALOG` integrity validation — zero live API calls; 30 total tests across 3 test files including `src/test/utils.test.ts` (1) and `src/test/landing.test.tsx` (2). No tests were added or executed during this documentation-only correction):
+  1. Base input and output token cost accuracy.
+  2. Model downgrade selects the cheapest eligible catalogue model for the task and quality requirement.
+  3. Frontier-only (`must_stay_frontier`) workloads are never downgraded or routed.
+  4. Prompt caching uses non-null catalogued cached input read rates (even when `sourceVerificationStatus` is `search_summary_only` or `unverified`; such calculations are marked as estimates) and never discounts output tokens.
+  5. Batch processing discounts apply only to the eligible 24-hour request portion using non-null catalogued batch rates (even when `sourceVerificationStatus` is `search_summary_only` or `unverified`; such calculations are marked as estimates) while synchronous requests keep existing rates.
+  6. Smart routing selects eligible catalogue models, preserves exact integer request counts (including odd totals such as `1,001`), and reports both `easyModelId` and `hardModelId` clearly.
+  7. Meterline committed-capacity 20% discount is applied exactly once as the final stage and flagged as an assignment assumption.
+  8. Full 5-stage pipeline prevents double counting and decomposes Stage D savings into `modelSwitchSavings` and `easyOptimizationDelta`.
+  9. Missing/`null` or disabled cache or batch rates skip the corresponding optimization and emit warnings (non-null rates with `search_summary_only` or `unverified` status may still be applied as estimates).
+  10. Zod validation rejects invalid percentages (`<0` or `>100`), negative usage, non-integer request counts, `NaN`, `Infinity`, unknown model IDs, and duplicate workload IDs.
+  11. Non-stacking batch vs. caching rules (e.g., Groq) skip batch when caching is already cheaper than non-stackable batch input rates.
+  12. Missing base pricing (`null`) returns `null` monetary values (never `$0.00`) and marks the portfolio `incomplete`.
+  13. Long-context cliff rates (e.g., OpenAI `>272K` input tokens) trigger automatically and skip missing/`null` long-context batch pricing with a warning.
+  14. `MODEL_CATALOG` passes Zod schema integrity checks, confirming **0 of 17** entries are marked `officially_verified`, preserving DeepSeek's 2-model lineup, Groq non-stacking flags and `conflicting_sources` status, Gemini 4 `effectiveUntil` metadata, and explicit `null`/`false` entries for approximate/unconfirmed capabilities and long-context batch rates.
+  15. Mixed priced and unpriced workloads keep complete portfolio totals `null` while reporting separate `pricedOnlyTotals`.
+  16. Zero-request and zero-token workloads remain valid when base pricing is available (`pricingAvailability !== "missing"`).
+  17. Fractional smart routing allocates `3` requests at `100 / 3`% deterministically (`easy = 1`, `hard = 2`, total `3`).
+  18. Smart routing skips cleanly at boundary splits (`0%` and `100%`).
+  19. Zod cross-field validation rejects invalid calendar dates (`2026-02-29`, `2026-99-99`), contradictory cache/batch stacking flags, cached rates above base input without opt-in, and incomplete long-context pricing definitions.
+  20. Deterministic tie-breaking prefers catalogue optimization support over catalog array order.
+  21. Multi-workload aggregate reconciliation confirms stage-by-stage costs, savings, annual savings, and savings percentage.
+  22. Separates `pricingAvailability` from `sourceVerificationStatus` and labels `search_summary_only` results as `estimate`.
+  23. Excludes `conflicting_sources` and `preview` models from default automatic downgrade/routing recommendations.
+  24. Allows `preview` and `conflicting_sources` models (fixture exercises a `preview` model with `unverified` status) only when `includeUnverifiedAndPreviewModels: true` (estimate mode).
+  25. Flags `conflicting_sources` current models as `estimateOnly` with explicit conflict warnings.
+  26. Rejects `officially_verified` without `dateLastVerified` in Zod validation.
+  27. Confirms default `MODEL_CATALOG` runs exclude Groq conflicting and Qwen preview models from recommendations.
 
-### 3.2 Validation Schema Tests (`src/lib/validation/`)
-- Boundary cases for token volumes, request counts, cache hit ratios (`0` to `1`), and invalid/negative inputs.
+---
 
-### 3.3 API & Integration Tests (`src/app/api/`)
+## 4. Planned Test Suites (Day 3+)
+
+### 4.1 Extended Cost & UI Integration Tests
+- DeepSeek Peak vs. Off-Peak UTC window modeling once workloads capture UTC traffic splits.
+- Cache write vs. hit ratio break-even modeling once workloads capture cache TTL and write frequency.
+- Interactive workload form and results dashboard rendering tests.
+
+### 4.2 API & Integration Tests (`src/app/api/`)
 - Request validation failure handling (`400 Bad Request`).
 - Server-side error handling without leaking secrets or stack traces.

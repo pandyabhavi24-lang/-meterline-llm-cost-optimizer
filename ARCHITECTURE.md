@@ -34,10 +34,28 @@
 - `src/lib/cost-engine/calculator.ts` — Deterministic orchestrator returning unrounded totals, per-stage costs/savings, per-workload breakdowns, warnings, and a 2-decimal `display` summary.
 - `src/test/cost-engine.test.ts` — 27 deterministic cost-engine unit tests with controlled fixtures and `MODEL_CATALOG` integrity checks (30 total tests across 3 test files including Day 1 tests).
 
-### Planned (Day 3+ — Not Yet Implemented)
-- `src/components/workload/` — Interactive workload configuration & AI-assisted workload intake UI.
-- `src/components/results/` — Cost breakdown table, savings comparison cards, and recommendation explanations.
-- `src/app/api/` — Server-side route handlers for AI workload parsing, lead capture/persistence (Supabase), and report emails (Resend).
+### Implemented (Day 3)
+- `src/lib/calculator/draft.ts` — String-backed form draft helpers, UI labels, `formatUsd` (`null` -> `"Unavailable"`), `CostEngineValidationError` field-error mapping, and SSR-safe `localStorage` helpers validated through `validateWorkloads`.
+- `src/components/workload/workload-form.tsx`, `src/components/workload/workload-list.tsx`, `src/components/workload/calculator-workspace.tsx` — Manual multi-workload intake form, workload list with edit/remove/confirm-clear-all, `useSyncExternalStore` browser persistence (with `UNAVAILABLE_STORAGE_SENTINEL` preserving in-memory drafts when storage is unavailable).
+- `src/components/results/calculation-results.tsx` — Deterministic results view consuming `CostEngineResult.display`, surfacing pricing completeness, savings classification, source verification status, 20% committed-capacity assignment assumption, `pricedOnly` subset for incomplete portfolios, and engine warnings.
+- `src/app/calculator/page.tsx` — Static `/calculator` route linked from the landing page hero CTA and header.
+- **Plain-English Workload Intake (Gemini Extraction Only):**
+  - `src/lib/ai/intake-schema.ts` — Request schema (`<= 2,000` chars), Gemini structured output schema, provenance enum (`explicit | inferred | defaulted | missing`), and normalization reusing `createWorkloadSchema` / `validateWorkloads` from `src/lib/cost-engine/validation.ts`.
+  - `src/lib/ai/intake-limits.ts` — Input-length check, per-client sliding-window rate limiter, conservative pre-request worst-case cost estimator using `gemini-3.1-flash-lite` pricing (`$0.25/1M` input, `$1.50/1M` output incl. thinking, `search_summary_only`), fail-closed daily budget validation (`0 < AI_DAILY_BUDGET_USD < 5.00`, default `$1.00`), atomic reservation, and token usage reconciliation.
+  - `src/lib/ai/gemini-intake.ts` — Server-only `@google/genai` client calling `gemini-3.1-flash-lite` with standard lowercase JSON Schema `responseJsonSchema`, `ThinkingLevel.MINIMAL`, `maxOutputTokens: 1024`, `temperature: 0`, and 15-second `AbortController` timeout.
+  - `src/lib/ai/intake-handler.ts` & `src/app/api/workload-intake/route.ts` — `POST /api/workload-intake` endpoint returning extracted fields + provenance + metadata or safe structured errors with `fallbackToManual: true`.
+  - `src/components/workload/plain-english-intake.tsx` — Plain-English intake textarea, example description, loading/error states, editable review screen with provenance badges, and manual fallback. Never auto-adds unreviewed AI output.
+
+### Boundary Between AI Intake and Cost Engine
+- **Gemini (`gemini-3.1-flash-lite`)** = natural-language workload parameter extraction only.
+- **Deterministic TypeScript Cost Engine (`src/lib/cost-engine/`)** = all cost calculations, optimization decisions, and savings classifications.
+
+### Spending-Cap & Rate-Limit Durability Limitation
+- Because no durable shared database or KV store (e.g., Supabase, Redis) is configured in this repository yet, both the sliding-window rate limiter and the UTC daily spending ledger are **process-local in-memory structures** (`accountingMode: "process_local"`, `isGloballyEnforced: false`).
+- They enforce limits within a single running Node.js server process and fail closed on invalid budget configuration (`>= $5.00`, `<= 0`, or non-numeric), but they do **not** provide a globally enforced hard daily cap across server restarts, multiple worker processes, or serverless instances.
+
+### Planned (Day 4+ — Not Yet Implemented)
+- Durable shared usage ledger / database persistence (Supabase) and email report delivery (Resend).
 
 ---
 

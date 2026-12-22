@@ -82,3 +82,27 @@
 
 ### Next Planned Steps (Day 3)
 - Connect the deterministic cost engine to interactive workload intake and results UI.
+
+---
+
+## Day 3 — December 22, 2026: Calculator UI, Persistence & Plain-English Workload Intake
+
+### Work Completed
+1. **Multi-Workload Calculator UI & Persistence (`/calculator`):**
+   - Built `src/lib/calculator/draft.ts`, `src/components/workload/{workload-form,workload-list,calculator-workspace}.tsx`, `src/components/results/calculation-results.tsx`, and static route `src/app/calculator/page.tsx`.
+   - Connected directly to `calculateCosts(workloads)` and `validateWorkloads` without modifying the deterministic cost engine or pricing catalog.
+   - Added SSR-safe `localStorage` persistence via `useSyncExternalStore` with corruption recovery and `UNAVAILABLE_STORAGE_SENTINEL` so unavailable browser storage preserves in-memory drafts with a warning.
+   - Linked the landing page hero CTA and header to `/calculator` and added `src/test/calculator.test.tsx` (9 tests).
+2. **Plain-English LLM Workload Intake (`POST /api/workload-intake`):**
+   - Installed `@google/genai` (v3.12.0) — the official Google GenAI JS/TS SDK — using `gemini-3.1-flash-lite` (Production GA; pricing in `PRICING_SOURCES.md`: `$0.25/1M` input, `$1.50/1M` output incl. thinking, `search_summary_only`).
+   - Built `src/lib/ai/{intake-schema,intake-limits,gemini-intake,intake-handler}.ts` and `src/app/api/workload-intake/route.ts`.
+   - Enforced strict structured JSON output via standard lowercase JSON Schema `responseJsonSchema`, `ThinkingLevel.MINIMAL`, `maxOutputTokens: 1024`, `temperature: 0`, and 15s `AbortController` timeout.
+   - Reused `createWorkloadSchema` and `validateWorkloads` to reject unknown model IDs and invalid enums; preserved `null` for missing/ambiguous values and returned `status: "needs_clarification"`.
+   - Added input length cap (`2,000` chars), sliding-window rate limiting, conservative pre-request cost estimation, and fail-closed configurable daily spending cap (`0 < AI_DAILY_BUDGET_USD < 5.00`, default `$1.00`).
+   - Built `src/components/workload/plain-english-intake.tsx` with textarea, example description, loading/error states, editable review screen with `Explicit` / `Inferred` / `Defaulted` / `Missing` provenance badges, confirmation action, and full manual fallback.
+   - Added `src/test/intake.test.tsx` (13 mocked tests) and updated `PROMPTS.md`, `ARCHITECTURE.md`, `TESTS.md`, `.env.example`, and `BUILD_LOG.md`.
+
+### Architectural Boundary & Known Limitations
+- **Boundary:** Gemini handles plain-English workload extraction only; all cost calculations and optimization decisions remain strictly in `src/lib/cost-engine/`.
+- **Spending Cap Durability Limitation:** No durable shared database or KV store is configured in this repository yet. The daily spending ledger and rate limiter are **process-local memory only** (`accountingMode: "process_local"`, `isGloballyEnforced: false`) and do **not** enforce a global cap across server restarts, multiple workers, or serverless instances.
+- **Pricing Verification:** `gemini-3.1-flash-lite` intake rates match `PRICING_SOURCES.md` (`search_summary_only`, not yet manually opened on the live page); all 17 `MODEL_CATALOG` entries remain non-`officially_verified`.

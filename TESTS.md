@@ -56,13 +56,32 @@
 
 ---
 
-## 4. Planned Test Suites (Day 3+)
+## 4. Day 3 Calculator & Plain-English Intake Test Coverage
 
-### 4.1 Extended Cost & UI Integration Tests
+- `src/test/calculator.test.tsx` (9 tests): form rendering with all 9 `Workload` fields and `MODEL_CATALOG` options, multi-workload addition matching `result.display`, edit/remove/confirm-clear-all, `validateWorkloads` error messages (decimal requests, negative values, out-of-range %, blank numeric inputs, duplicate IDs), `localStorage` save/restore, corrupted/invalid storage recovery, unavailable-storage in-memory persistence, SSR safety (`renderToString`), and missing pricing rendered as `"Unavailable"` instead of `"$0.00"`.
+- `src/test/intake.test.tsx` (13 tests, Gemini SDK and `fetch` mocked strictly in tests):
+  1. Lowercase standard JSON Schema types emitted for `responseJsonSchema`.
+  2. Valid extraction response + usage metadata budget reconciliation + secret non-leakage.
+  3. Missing/ambiguous fields return `status: "needs_clarification"` with `null` values marked `"missing"`.
+  4. Invalid JSON returned by Gemini returns `502 MALFORMED_OUTPUT` with `fallbackToManual: true`.
+  5. Invalid model IDs rejected against `MODEL_CATALOG` (`502 VALIDATION_FAILED`).
+  6. Invalid `taskType` and `qualityRequirement` enum values rejected.
+  7. Empty input and excessively long input (`> 2,000` chars) rejected with `400 INVALID_REQUEST`.
+  8. Missing `LLM_API_KEY` returns `503 AI_NOT_CONFIGURED` with `fallbackToManual: true`.
+  9. Provider timeout (`504 PROVIDER_TIMEOUT`) and failure (`502 PROVIDER_ERROR`) without leaking secrets.
+  10. Server-side rate limiting (`429 RATE_LIMITED` + `Retry-After` header).
+  11. Fail-closed invalid daily budget (`>= $5.00` -> `503 INVALID_BUDGET_CONFIG`) and exceeded daily cap (`429 BUDGET_EXCEEDED`).
+  12. Frontend review-before-confirmation flow with `Explicit`, `Inferred`, and `Defaulted` badges and editable fields before confirming.
+  13. Manual fallback remains fully usable when AI intake fails or is unconfigured.
+
+---
+
+## 5. Planned Test Suites (Day 4+)
+
+### 5.1 Extended Cost & UI Integration Tests
 - DeepSeek Peak vs. Off-Peak UTC window modeling once workloads capture UTC traffic splits.
 - Cache write vs. hit ratio break-even modeling once workloads capture cache TTL and write frequency.
-- Interactive workload form and results dashboard rendering tests.
 
-### 4.2 API & Integration Tests (`src/app/api/`)
-- Request validation failure handling (`400 Bad Request`).
-- Server-side error handling without leaking secrets or stack traces.
+### 5.2 Live Integration & Persistence Tests
+- Live end-to-end Gemini API smoke verification when a real `LLM_API_KEY` is configured (outside automated CI).
+- Shared durable usage ledger and persistence tests once Supabase/KV infrastructure is added.

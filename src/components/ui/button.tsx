@@ -24,6 +24,23 @@ const sizeClasses: Record<ButtonSize, string> = {
   lg: "h-12 px-6 text-sm",
 };
 
+export function buttonVariants({
+  variant = "primary",
+  size = "default",
+  className,
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  className?: string;
+} = {}): string {
+  return cn(
+    "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060b18] disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+    variantClasses[variant],
+    sizeClasses[size],
+    className,
+  );
+}
+
 /**
  * Reusable shadcn/ui-compatible button primitive.
  */
@@ -37,12 +54,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060b18] disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
-        variantClasses[variant],
-        sizeClasses[size],
-        className,
-      )}
+      className={buttonVariants({ variant, size, className })}
       {...props}
     />
   );

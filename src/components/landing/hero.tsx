@@ -1,17 +1,13 @@
-"use client";
-
-import { useState } from "react";
+import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
- * Day 1 Hero section for Meterline: introduces the product value proposition
- * and provides a placeholder CTA ahead of Day 2 calculator implementation.
+ * Hero section for Meterline: introduces the product value proposition
+ * and links directly to the interactive multi-workload cost calculator.
  */
 export function Hero() {
-  const [ctaNoticeVisible, setCtaNoticeVisible] = useState(false);
-
   return (
     <section className="relative overflow-hidden py-24 sm:py-32">
       <div
@@ -44,26 +40,11 @@ export function Hero() {
         </p>
 
         <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <Button
-            size="lg"
-            onClick={() => setCtaNoticeVisible(true)}
-            aria-expanded={ctaNoticeVisible}
-          >
+          <Link href="/calculator" className={buttonVariants({ size: "lg" })}>
             Launch Cost Optimizer
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
+          </Link>
         </div>
-
-        {ctaNoticeVisible && (
-          <p
-            role="status"
-            className="mx-auto mt-5 max-w-md rounded-lg border border-indigo-400/25 bg-indigo-950/40 px-4 py-2.5 text-xs text-indigo-200"
-          >
-            Workload calculator and optimization engine are scheduled for the
-            next build milestone. Day 1 establishes the verified pricing
-            research and application foundation.
-          </p>
-        )}
       </div>
     </section>
   );

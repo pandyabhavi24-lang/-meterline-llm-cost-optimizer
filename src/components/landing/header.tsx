@@ -1,13 +1,22 @@
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+
+export interface HeaderProps {
+  activeRoute?: "home" | "calculator";
+}
 
 /**
  * Top navigation header establishing the Meterline brand identity.
  */
-export function Header() {
+export function Header({ activeRoute = "home" }: HeaderProps = {}) {
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800/70 bg-[#060b18]/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        <div className="flex items-center gap-3">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+        <Link
+          href="/"
+          className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060b18]"
+        >
           <div
             aria-hidden="true"
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-400/30 bg-gradient-to-br from-indigo-500/20 via-violet-500/20 to-slate-900 shadow-inner shadow-indigo-500/20"
@@ -34,17 +43,32 @@ export function Header() {
               LLM Cost Optimizer
             </span>
           </div>
-        </div>
+        </Link>
 
-        <div className="flex items-center gap-3">
+        <nav aria-label="Primary" className="flex items-center gap-3">
+          {activeRoute === "calculator" ? (
+            <Link
+              href="/"
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              Home
+            </Link>
+          ) : (
+            <Link
+              href="/calculator"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              Calculator
+            </Link>
+          )}
           <Badge variant="neutral" className="hidden sm:inline-flex">
             <span
               aria-hidden="true"
               className="h-1.5 w-1.5 rounded-full bg-violet-400"
             />
-            Foundation Release
+            {activeRoute === "calculator" ? "Cost Calculator" : "Foundation Release"}
           </Badge>
-        </div>
+        </nav>
       </div>
     </header>
   );

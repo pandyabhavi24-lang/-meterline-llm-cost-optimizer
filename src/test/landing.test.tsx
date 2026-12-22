@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import HomePage from "@/app/page";
 
-describe("Meterline Day 1 Landing Page", () => {
+describe("Meterline Landing Page", () => {
   it("renders the Meterline brand identity, subtitle, and hero content", () => {
     render(<HomePage />);
 
@@ -19,19 +19,17 @@ describe("Meterline Day 1 Landing Page", () => {
     ).toBeDefined();
   });
 
-  it("renders the placeholder CTA and reveals Day 1 milestone status on click", () => {
+  it("links the hero CTA and header navigation to /calculator", () => {
     render(<HomePage />);
 
-    const ctaButton = screen.getByRole("button", {
+    const ctaLink = screen.getByRole("link", {
       name: /launch cost optimizer/i,
     });
-    expect(ctaButton.getAttribute("aria-expanded")).toBe("false");
+    expect(ctaLink.getAttribute("href")).toBe("/calculator");
 
-    fireEvent.click(ctaButton);
-
-    expect(ctaButton.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("status").textContent).toMatch(
-      /scheduled for the next build milestone/i,
-    );
+    const headerLink = screen.getByRole("link", {
+      name: /^calculator$/i,
+    });
+    expect(headerLink.getAttribute("href")).toBe("/calculator");
   });
 });

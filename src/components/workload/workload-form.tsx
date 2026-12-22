@@ -35,10 +35,10 @@ export interface WorkloadFormProps {
 }
 
 const inputBaseClass =
-  "h-10 w-full rounded-lg border border-slate-700/80 bg-[#060b18]/90 px-3 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:border-indigo-400/70 focus:outline-none focus:ring-2 focus:ring-indigo-400/30";
+  "h-10 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#172033] placeholder:text-[#98A2B3] transition-colors focus:border-[#6366F1] focus:outline-none focus:ring-2 focus:ring-[#6366F1]/20";
 
 const inputErrorClass =
-  "border-rose-400/70 focus:border-rose-400 focus:ring-rose-400/30";
+  "border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/20";
 
 function getVerificationBadgeVariant(
   status: ModelPricing["sourceVerificationStatus"],
@@ -84,42 +84,42 @@ export function WorkloadForm({
   return (
     <section
       aria-labelledby="workload-form-heading"
-      className="rounded-2xl border border-slate-800/80 bg-[#0b1328]/90 p-5 shadow-xl shadow-black/20 sm:p-6"
+      className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-xs sm:p-6"
     >
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2
+          <h3
             id="workload-form-heading"
-            className="text-lg font-semibold tracking-tight text-slate-50"
+            className="text-base font-semibold tracking-tight text-[#172033]"
           >
-            {isEditing ? `Edit workload: ${editingWorkloadId}` : "Add a workload"}
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+            {isEditing
+              ? `Edit workload: ${editingWorkloadId}`
+              : "Manual workload entry"}
+          </h3>
+          <p className="mt-1 text-sm text-[#667085]">
             Enter monthly request volume, average token counts, quality
             constraints, and optimization eligibility.
           </p>
         </div>
-        {isEditing && (
-          <Badge variant="accent">Editing</Badge>
-        )}
+        {isEditing && <Badge variant="accent">Editing</Badge>}
       </div>
 
       {errors.messages.length > 0 && (
         <div
           role="alert"
           aria-live="assertive"
-          className="mb-5 rounded-xl border border-rose-400/35 bg-rose-950/35 p-4 text-xs text-rose-100"
+          className="mb-5 rounded-lg border border-[#DC2626]/25 bg-[#FEF2F2] p-4 text-xs text-[#991B1B]"
         >
           <div className="flex items-start gap-2.5">
             <AlertCircle
-              className="mt-0.5 h-4 w-4 shrink-0 text-rose-300"
+              className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
               aria-hidden="true"
             />
             <div>
-              <p className="font-medium text-rose-100">
+              <p className="font-medium text-[#991B1B]">
                 Please fix the validation errors before saving:
               </p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-rose-200/95">
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#B91C1C]">
                 {errors.messages.map((message) => (
                   <li key={message}>{message}</li>
                 ))}
@@ -137,11 +137,11 @@ export function WorkloadForm({
         }}
         className="space-y-4"
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
             <label
               htmlFor="workload-id"
-              className="mb-1.5 block text-xs font-medium text-slate-200"
+              className="mb-1.5 block text-xs font-medium text-[#172033]"
             >
               Workload ID
             </label>
@@ -164,7 +164,7 @@ export function WorkloadForm({
             {fieldError("workloadId") && (
               <p
                 id={errorId("workloadId")}
-                className="mt-1.5 text-xs text-rose-300"
+                className="mt-1.5 text-xs text-[#DC2626]"
               >
                 {fieldError("workloadId")}
               </p>
@@ -174,7 +174,7 @@ export function WorkloadForm({
           <div className="sm:col-span-2">
             <label
               htmlFor="workload-model"
-              className="mb-1.5 block text-xs font-medium text-slate-200"
+              className="mb-1.5 block text-xs font-medium text-[#172033]"
             >
               Current AI model
             </label>
@@ -210,52 +210,55 @@ export function WorkloadForm({
             {fieldError("currentModelId") && (
               <p
                 id={errorId("currentModelId")}
-                className="mt-1.5 text-xs text-rose-300"
+                className="mt-1.5 text-xs text-[#DC2626]"
               >
                 {fieldError("currentModelId")}
               </p>
             )}
-
-            {selectedModel && (
-              <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-slate-800/90 bg-[#060b18]/60 px-3 py-2 text-[11px] text-slate-300">
-                <Badge
-                  variant={getVerificationBadgeVariant(
-                    selectedModel.sourceVerificationStatus,
-                  )}
-                  className="px-2 py-0.5 text-[10px]"
-                >
-                  {SOURCE_VERIFICATION_LABELS[
-                    selectedModel.sourceVerificationStatus
-                  ]}
-                </Badge>
-                <span>
-                  In:{" "}
-                  <strong className="font-mono text-slate-100">
-                    {formatUsd(selectedModel.inputPricePer1M)}
-                  </strong>
-                  /1M
-                </span>
-                <span>
-                  Out:{" "}
-                  <strong className="font-mono text-slate-100">
-                    {formatUsd(selectedModel.outputPricePer1M)}
-                  </strong>
-                  /1M
-                </span>
-                <span>
-                  Context:{" "}
-                  <strong className="font-mono text-slate-100">
-                    {formatCount(selectedModel.contextWindowTokens)}
-                  </strong>
-                </span>
-              </div>
-            )}
           </div>
 
-          <div className="sm:col-span-2">
+          {selectedModel && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-[#E5E7EB] bg-[#F7F8FC] px-3.5 py-2 text-xs text-[#667085] sm:col-span-2 lg:col-span-3">
+              <Badge
+                variant={getVerificationBadgeVariant(
+                  selectedModel.sourceVerificationStatus,
+                )}
+                className="px-2 py-0.5 text-[10px]"
+              >
+                {
+                  SOURCE_VERIFICATION_LABELS[
+                    selectedModel.sourceVerificationStatus
+                  ]
+                }
+              </Badge>
+              <span>
+                Input:{" "}
+                <strong className="font-mono font-semibold text-[#172033] tabular-nums">
+                  {formatUsd(selectedModel.inputPricePer1M)}
+                </strong>
+                /1M
+              </span>
+              <span>
+                Output:{" "}
+                <strong className="font-mono font-semibold text-[#172033] tabular-nums">
+                  {formatUsd(selectedModel.outputPricePer1M)}
+                </strong>
+                /1M
+              </span>
+              <span>
+                Context:{" "}
+                <strong className="font-mono font-semibold text-[#172033] tabular-nums">
+                  {formatCount(selectedModel.contextWindowTokens)}
+                </strong>{" "}
+                tokens
+              </span>
+            </div>
+          )}
+
+          <div>
             <label
               htmlFor="workload-monthly-requests"
-              className="mb-1.5 block text-xs font-medium text-slate-200"
+              className="mb-1.5 block text-xs font-medium text-[#172033]"
             >
               Monthly request count
             </label>
@@ -279,14 +282,14 @@ export function WorkloadForm({
               }
               className={cn(
                 inputBaseClass,
-                "font-mono",
+                "font-mono tabular-nums",
                 fieldError("monthlyRequests") && inputErrorClass,
               )}
             />
             {fieldError("monthlyRequests") && (
               <p
                 id={errorId("monthlyRequests")}
-                className="mt-1.5 text-xs text-rose-300"
+                className="mt-1.5 text-xs text-[#DC2626]"
               >
                 {fieldError("monthlyRequests")}
               </p>
@@ -296,7 +299,7 @@ export function WorkloadForm({
           <div>
             <label
               htmlFor="workload-input-tokens"
-              className="mb-1.5 block text-xs font-medium text-slate-200"
+              className="mb-1.5 block text-xs font-medium text-[#172033]"
             >
               Avg input tokens / request
             </label>
@@ -320,14 +323,14 @@ export function WorkloadForm({
               }
               className={cn(
                 inputBaseClass,
-                "font-mono",
+                "font-mono tabular-nums",
                 fieldError("averageInputTokens") && inputErrorClass,
               )}
             />
             {fieldError("averageInputTokens") && (
               <p
                 id={errorId("averageInputTokens")}
-                className="mt-1.5 text-xs text-rose-300"
+                className="mt-1.5 text-xs text-[#DC2626]"
               >
                 {fieldError("averageInputTokens")}
               </p>
@@ -337,7 +340,7 @@ export function WorkloadForm({
           <div>
             <label
               htmlFor="workload-output-tokens"
-              className="mb-1.5 block text-xs font-medium text-slate-200"
+              className="mb-1.5 block text-xs font-medium text-[#172033]"
             >
               Avg output tokens / request
             </label>
@@ -361,14 +364,14 @@ export function WorkloadForm({
               }
               className={cn(
                 inputBaseClass,
-                "font-mono",
+                "font-mono tabular-nums",
                 fieldError("averageOutputTokens") && inputErrorClass,
               )}
             />
             {fieldError("averageOutputTokens") && (
               <p
                 id={errorId("averageOutputTokens")}
-                className="mt-1.5 text-xs text-rose-300"
+                className="mt-1.5 text-xs text-[#DC2626]"
               >
                 {fieldError("averageOutputTokens")}
               </p>
@@ -378,7 +381,7 @@ export function WorkloadForm({
           <div>
             <label
               htmlFor="workload-task-type"
-              className="mb-1.5 block text-xs font-medium text-slate-200"
+              className="mb-1.5 block text-xs font-medium text-[#172033]"
             >
               Task type
             </label>
@@ -408,7 +411,7 @@ export function WorkloadForm({
             {fieldError("taskType") && (
               <p
                 id={errorId("taskType")}
-                className="mt-1.5 text-xs text-rose-300"
+                className="mt-1.5 text-xs text-[#DC2626]"
               >
                 {fieldError("taskType")}
               </p>
@@ -418,7 +421,7 @@ export function WorkloadForm({
           <div>
             <label
               htmlFor="workload-quality-requirement"
-              className="mb-1.5 block text-xs font-medium text-slate-200"
+              className="mb-1.5 block text-xs font-medium text-[#172033]"
             >
               Quality requirement
             </label>
@@ -452,93 +455,95 @@ export function WorkloadForm({
             {fieldError("qualityRequirement") && (
               <p
                 id={errorId("qualityRequirement")}
-                className="mt-1.5 text-xs text-rose-300"
+                className="mt-1.5 text-xs text-[#DC2626]"
               >
                 {fieldError("qualityRequirement")}
               </p>
             )}
           </div>
 
-          <div>
-            <label
-              htmlFor="workload-repeated-input-percent"
-              className="mb-1.5 block text-xs font-medium text-slate-200"
-            >
-              Repeated input prefix (%)
-            </label>
-            <input
-              id="workload-repeated-input-percent"
-              name="repeatedInputPercent"
-              type="number"
-              inputMode="decimal"
-              min={0}
-              max={100}
-              step="any"
-              value={draft.repeatedInputPercent}
-              onChange={(event) =>
-                onChange({ repeatedInputPercent: event.target.value })
-              }
-              aria-invalid={Boolean(fieldError("repeatedInputPercent"))}
-              aria-describedby={
-                fieldError("repeatedInputPercent")
-                  ? errorId("repeatedInputPercent")
-                  : undefined
-              }
-              className={cn(
-                inputBaseClass,
-                "font-mono",
-                fieldError("repeatedInputPercent") && inputErrorClass,
-              )}
-            />
-            {fieldError("repeatedInputPercent") && (
-              <p
-                id={errorId("repeatedInputPercent")}
-                className="mt-1.5 text-xs text-rose-300"
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="workload-repeated-input-percent"
+                className="mb-1.5 block truncate text-xs font-medium text-[#172033]"
               >
-                {fieldError("repeatedInputPercent")}
-              </p>
-            )}
-          </div>
+                Repeated input prefix (%)
+              </label>
+              <input
+                id="workload-repeated-input-percent"
+                name="repeatedInputPercent"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={100}
+                step="any"
+                value={draft.repeatedInputPercent}
+                onChange={(event) =>
+                  onChange({ repeatedInputPercent: event.target.value })
+                }
+                aria-invalid={Boolean(fieldError("repeatedInputPercent"))}
+                aria-describedby={
+                  fieldError("repeatedInputPercent")
+                    ? errorId("repeatedInputPercent")
+                    : undefined
+                }
+                className={cn(
+                  inputBaseClass,
+                  "font-mono tabular-nums",
+                  fieldError("repeatedInputPercent") && inputErrorClass,
+                )}
+              />
+              {fieldError("repeatedInputPercent") && (
+                <p
+                  id={errorId("repeatedInputPercent")}
+                  className="mt-1.5 text-xs text-[#DC2626]"
+                >
+                  {fieldError("repeatedInputPercent")}
+                </p>
+              )}
+            </div>
 
-          <div>
-            <label
-              htmlFor="workload-batchable-percent"
-              className="mb-1.5 block text-xs font-medium text-slate-200"
-            >
-              Batchable request (%)
-            </label>
-            <input
-              id="workload-batchable-percent"
-              name="batchablePercent"
-              type="number"
-              inputMode="decimal"
-              min={0}
-              max={100}
-              step="any"
-              value={draft.batchablePercent}
-              onChange={(event) =>
-                onChange({ batchablePercent: event.target.value })
-              }
-              aria-invalid={Boolean(fieldError("batchablePercent"))}
-              aria-describedby={
-                fieldError("batchablePercent")
-                  ? errorId("batchablePercent")
-                  : undefined
-              }
-              className={cn(
-                inputBaseClass,
-                "font-mono",
-                fieldError("batchablePercent") && inputErrorClass,
-              )}
-            />
-            {fieldError("batchablePercent") && (
-              <p
-                id={errorId("batchablePercent")}
-                className="mt-1.5 text-xs text-rose-300"
+            <div>
+              <label
+                htmlFor="workload-batchable-percent"
+                className="mb-1.5 block truncate text-xs font-medium text-[#172033]"
               >
-                {fieldError("batchablePercent")}
-              </p>
-            )}
+                Batchable request (%)
+              </label>
+              <input
+                id="workload-batchable-percent"
+                name="batchablePercent"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={100}
+                step="any"
+                value={draft.batchablePercent}
+                onChange={(event) =>
+                  onChange({ batchablePercent: event.target.value })
+                }
+                aria-invalid={Boolean(fieldError("batchablePercent"))}
+                aria-describedby={
+                  fieldError("batchablePercent")
+                    ? errorId("batchablePercent")
+                    : undefined
+                }
+                className={cn(
+                  inputBaseClass,
+                  "font-mono tabular-nums",
+                  fieldError("batchablePercent") && inputErrorClass,
+                )}
+              />
+              {fieldError("batchablePercent") && (
+                <p
+                  id={errorId("batchablePercent")}
+                  className="mt-1.5 text-xs text-[#DC2626]"
+                >
+                  {fieldError("batchablePercent")}
+                </p>
+              )}
+            </div>
           </div>
         </div>
 

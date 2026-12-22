@@ -54,8 +54,26 @@
 - Because no durable shared database or KV store (e.g., Supabase, Redis) is configured in this repository yet, both the sliding-window rate limiter and the UTC daily spending ledger are **process-local in-memory structures** (`accountingMode: "process_local"`, `isGloballyEnforced: false`).
 - They enforce limits within a single running Node.js server process and fail closed on invalid budget configuration (`>= $5.00`, `<= 0`, or non-numeric), but they do **not** provide a globally enforced hard daily cap across server restarts, multiple worker processes, or serverless instances.
 
-### Planned (Day 4+ — Not Yet Implemented)
-- Durable shared usage ledger / database persistence (Supabase) and email report delivery (Resend).
+### Implemented (Day 4 — Executive Dashboard & Analytics)
+- `src/lib/dashboard/analytics.ts` — Pure presentation/analytics helpers strictly reusing `CostEngineResult.display`, `MODEL_CATALOG`, `isModelEligibleForWorkload`, `calculateBaseCost`, and `compareCandidateModels` (zero duplicate cost math):
+  - `getSmartCta(result)` — Threshold-based CTA (`> $1,000/mo` sales, `< $50/mo` notify-me, `$50–$1,000/mo` standard review; returns `null` for incomplete/unpriced runs).
+  - `buildSavingsChartModel(result)` — Stage savings bar model derived from `result.display` (returns `available: false` when pricing is incomplete so missing data is never plotted as `$0`).
+  - `hasValidSavingsPercent(result)` — Ensures savings percentage renders only when `pricingStatus === "complete"` and `currentMonthlyCost > 0`.
+  - `buildWorkloadModelComparison(workload, breakdown, catalog)` — Top-3 eligible GA model comparison ranked strictly on unoptimized base monthly spend respecting `qualityRequirement`, task support, context window, and default exclusion of `preview`/`conflicting_sources` models.
+  - `buildSanitizedPublicReportSummary(result)` — Anonymized summary omitting workload IDs, raw descriptions, PII, and secrets.
+- `src/components/results/savings-chart.tsx` — Zero-dependency accessible horizontal bar chart with hover/focus readout, assumption styling for Stage E, and empty/incomplete states.
+- `src/components/results/model-comparison.tsx` — Per-workload top-3 base-rate comparison table with workload tabs, verification/evidence badges, and honest limitation notes.
+- `src/components/results/smart-cta.tsx` — Smart threshold CTA card with explicit placeholder disclosures (no fake lead capture or email backend).
+- `src/components/results/report-preview.tsx` — Privacy-safe read-only summary preview explaining why persistent public report URLs are deferred (no URL-encoded user data or fake secure IDs).
+- `src/components/results/calculation-results.tsx` — Upgraded executive dashboard integrating KPI cards, incomplete/estimate-only banners, `SavingsChart`, 5-stage breakdown table with applied/skipped status, `SmartCta`, `ModelComparison`, collapsible per-workload stage explanations, warnings, and `ReportPreview`.
+
+### Public Report Sharing Architecture Decision
+- Persistent shareable public reports are **deferred** because no database or KV backend (e.g., Supabase) is configured yet.
+- Encoding workload parameters or financials into URL query strings is intentionally avoided to prevent exposing private user data and trusting unvalidated client-side numbers.
+- Once backend persistence is added, reports should store only the sanitized `SanitizedPublicReportSummary` payload behind unguessable server-generated identifiers.
+
+### Planned (Day 5+ — Not Yet Implemented)
+- Durable shared usage ledger, persistent public report storage (Supabase), and live email/lead delivery (Resend).
 
 ---
 

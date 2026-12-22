@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { Calculator, HardDrive, X } from "lucide-react";
+import { HardDrive, X } from "lucide-react";
 import type { CostEngineResult, Workload } from "@/lib/cost-engine/types";
 import {
   CostEngineValidationError,
@@ -26,7 +26,6 @@ import { PlainEnglishIntake } from "@/components/workload/plain-english-intake";
 import { WorkloadForm } from "@/components/workload/workload-form";
 import { WorkloadList } from "@/components/workload/workload-list";
 import { CalculationResults } from "@/components/results/calculation-results";
-import { Badge } from "@/components/ui/badge";
 
 const EMPTY_ERRORS: ParsedValidationErrors = {
   fieldErrors: {},
@@ -121,9 +120,9 @@ function persistWorkloads(nextWorkloads: readonly Workload[]): string | null {
 }
 
 /**
- * Interactive Day 3 calculator workspace combining multi-workload input,
- * Zod validation via `validateWorkloads`, browser localStorage persistence,
- * and live deterministic evaluation via `calculateCosts`.
+ * Interactive calculator workspace combining Plain-English AI intake,
+ * manual multi-workload entry, browser localStorage persistence, and the
+ * full-width deterministic cost optimization dashboard.
  */
 export function CalculatorWorkspace() {
   const storageSnapshot = useSyncExternalStore(
@@ -142,7 +141,6 @@ export function CalculatorWorkspace() {
   );
   const [errors, setErrors] = useState<ParsedValidationErrors>(EMPTY_ERRORS);
 
-  // Derive the next collision-free workload ID when the user has not typed a custom one.
   const effectiveDraft = useMemo<WorkloadFormDraft>(() => {
     if (editingWorkloadId !== null || hasCustomWorkloadId) {
       return draft;
@@ -274,39 +272,35 @@ export function CalculatorWorkspace() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      {/* Compact enterprise page introduction */}
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-[#E5E7EB] pb-6">
         <div>
-          <Badge variant="accent" className="mb-3">
-            <Calculator
-              className="h-3.5 w-3.5 text-violet-300"
-              aria-hidden="true"
-            />
-            Multi-Workload Estimator
-          </Badge>
-          <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">
-            LLM Cost Calculator
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6366F1]">
+            AI Cost Intelligence
+          </p>
+          <h1 className="mt-1.5 text-2xl font-semibold tracking-tight text-[#172033] sm:text-3xl">
+            LLM Cost Optimizer
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-300">
-            Configure one or more production workloads to inspect baseline spend
-            and deterministic optimization savings across downgrade, caching,
-            batching, smart routing, and committed capacity.
+          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#667085]">
+            Understand your AI spending, compare eligible models, and identify
+            opportunities to reduce LLM infrastructure costs.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 rounded-lg border border-slate-800/80 bg-[#0b1328]/70 px-3 py-2 text-xs text-slate-300">
+        <div className="inline-flex items-center gap-2 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs text-[#667085] shadow-xs">
           <HardDrive
-            className="h-3.5 w-3.5 text-indigo-300"
+            className="h-3.5 w-3.5 text-[#6366F1]"
             aria-hidden="true"
           />
-          <span>Drafts saved in this browser</span>
+          <span>Confirmed workloads saved locally</span>
         </div>
       </div>
 
       {storageSnapshot.warning && (
         <div
           role="status"
-          className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-amber-400/35 bg-amber-950/25 px-4 py-3 text-xs text-amber-100"
+          className="mb-6 flex items-center justify-between gap-3 rounded-xl border border-[#D97706]/25 bg-[#FFFBEB] px-4 py-3 text-xs text-[#92400E]"
         >
           <span>{storageSnapshot.warning}</span>
           {storageSnapshot.hasInvalidData && (
@@ -314,7 +308,7 @@ export function CalculatorWorkspace() {
               type="button"
               onClick={handleDismissStorageWarning}
               aria-label="Reset invalid saved drafts"
-              className="shrink-0 rounded p-1 text-amber-200 hover:bg-amber-900/40 hover:text-amber-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/70"
+              className="shrink-0 rounded p-1 text-[#B45309] hover:bg-[#FEF3C7] hover:text-[#78350F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]/50 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -322,13 +316,27 @@ export function CalculatorWorkspace() {
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-        <div className="space-y-6 lg:col-span-5">
+      {/* Full-width vertical enterprise flow */}
+      <div className="space-y-8">
+        <section
+          aria-labelledby="workload-configuration-heading"
+          className="space-y-5"
+        >
+          <div>
+            <h2
+              id="workload-configuration-heading"
+              className="text-sm font-semibold uppercase tracking-[0.08em] text-[#667085]"
+            >
+              Workload configuration
+            </h2>
+          </div>
+
           <PlainEnglishIntake
             existingWorkloads={workloads}
             onConfirmWorkload={handleConfirmIntakeWorkload}
             onFocusManualForm={handleFocusManualForm}
           />
+
           <WorkloadForm
             draft={effectiveDraft}
             editingWorkloadId={editingWorkloadId}
@@ -337,6 +345,7 @@ export function CalculatorWorkspace() {
             onSubmit={handleSubmit}
             onCancelEdit={handleCancelEdit}
           />
+
           <WorkloadList
             workloads={workloads}
             editingWorkloadId={editingWorkloadId}
@@ -344,14 +353,13 @@ export function CalculatorWorkspace() {
             onRemove={handleRemove}
             onClearAll={handleClearAll}
           />
-        </div>
+        </section>
 
-        <div className="lg:col-span-7">
-          <CalculationResults
-            result={calculationState.result}
-            calculationError={calculationState.error}
-          />
-        </div>
+        <CalculationResults
+          result={calculationState.result}
+          workloads={workloads}
+          calculationError={calculationState.error}
+        />
       </div>
     </div>
   );

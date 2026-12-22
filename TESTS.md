@@ -76,7 +76,20 @@
 
 ---
 
-## 5. Planned Test Suites (Day 4+)
+## 5. Day 4 Executive Dashboard Test Coverage
+
+- `src/test/dashboard.test.tsx` (7 tests):
+  1. Empty state when no workloads have been calculated.
+  2. Exact `result.display` KPI metrics, valid savings %, and accessible 5-stage savings chart (including keyboard focus readout on Stage E assumption bar).
+  3. Zero-baseline workload hides savings % (`Percentage N/A`) and shows zero-savings chart notice.
+  4. Incomplete/missing pricing hides savings chart and Smart CTA, shows `"Unavailable"` and `"Percentage unavailable"`, and keeps `pricedOnly` subset separate.
+  5. Smart CTA thresholds (`< $50` notify, `$50–$1,000` standard, `> $1,000` sales) plus explicit placeholder workflow disclosure.
+  6. Top-3 model comparison respects `qualityRequirement` (`must_stay_frontier` keeps frontier-only) and excludes `preview` and `conflicting_sources` models (`qwen/qwen3.8-27b`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b`).
+  7. Sanitized public report summary excludes workload IDs and renders `"Sharing deferred"` with no fake share links.
+
+---
+
+## 6. Planned Test Suites (Day 5+)
 
 ### 5.1 Extended Cost & UI Integration Tests
 - DeepSeek Peak vs. Off-Peak UTC window modeling once workloads capture UTC traffic splits.

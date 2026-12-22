@@ -11,17 +11,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-950/50 hover:from-indigo-400 hover:to-violet-400 focus-visible:ring-indigo-400/70",
+    "bg-[#6366F1] text-white shadow-sm shadow-indigo-500/20 hover:bg-[#4F46E5] focus-visible:ring-[#6366F1]/60",
   secondary:
-    "border border-slate-700/80 bg-slate-900/70 text-slate-100 hover:border-indigo-400/50 hover:bg-slate-800/80 focus-visible:ring-slate-400/50",
+    "border border-[#E5E7EB] bg-white text-[#172033] shadow-xs hover:border-[#6366F1]/40 hover:bg-[#F7F8FC] focus-visible:ring-[#6366F1]/50",
   ghost:
-    "text-slate-300 hover:bg-slate-800/60 hover:text-white focus-visible:ring-slate-400/50",
+    "text-[#667085] hover:bg-[#F1F3F8] hover:text-[#172033] focus-visible:ring-[#6366F1]/40",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
   default: "h-10 px-4 py-2 text-sm",
   sm: "h-8 px-3 text-xs",
-  lg: "h-12 px-6 text-sm",
+  lg: "h-11 px-6 text-sm",
 };
 
 export function buttonVariants({
@@ -34,7 +34,7 @@ export function buttonVariants({
   className?: string;
 } = {}): string {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060b18] disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+    "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F7F8FC] disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
     variantClasses[variant],
     sizeClasses[size],
     className,
@@ -42,7 +42,7 @@ export function buttonVariants({
 }
 
 /**
- * Reusable shadcn/ui-compatible button primitive.
+ * Reusable button primitive styled for the Pearl White enterprise theme.
  */
 export function Button({
   className,

@@ -1,32 +1,32 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils/cn";
 
 export interface HeaderProps {
   activeRoute?: "home" | "calculator";
 }
 
 /**
- * Top navigation header establishing the Meterline brand identity.
+ * Top navigation header establishing the Meterline enterprise brand identity.
  */
 export function Header({ activeRoute = "home" }: HeaderProps = {}) {
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/70 bg-[#060b18]/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <header className="sticky top-0 z-30 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#060b18]"
+          className="flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
         >
           <div
             aria-hidden="true"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-indigo-400/30 bg-gradient-to-br from-indigo-500/20 via-violet-500/20 to-slate-900 shadow-inner shadow-indigo-500/20"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#6366F1]/20 bg-[#6366F1]/10"
           >
             <svg
               viewBox="0 0 24 24"
               fill="none"
-              className="h-5 w-5 text-indigo-300"
+              className="h-5 w-5 text-[#6366F1]"
               stroke="currentColor"
-              strokeWidth="1.9"
+              strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
             >
@@ -35,38 +35,47 @@ export function Header({ activeRoute = "home" }: HeaderProps = {}) {
               <path d="M16.5 17h3.5" />
             </svg>
           </div>
-          <div className="flex flex-col">
-            <span className="text-base font-semibold tracking-tight text-slate-50">
+          <div className="flex flex-col leading-tight">
+            <span className="text-base font-semibold tracking-tight text-[#172033]">
               Meterline
             </span>
-            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-indigo-300/80">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#667085]">
               LLM Cost Optimizer
             </span>
           </div>
         </Link>
 
-        <nav aria-label="Primary" className="flex items-center gap-3">
-          {activeRoute === "calculator" ? (
-            <Link
-              href="/"
-              className={buttonVariants({ variant: "ghost", size: "sm" })}
-            >
-              Home
-            </Link>
-          ) : (
-            <Link
-              href="/calculator"
-              className={buttonVariants({ variant: "secondary", size: "sm" })}
-            >
-              Calculator
-            </Link>
-          )}
-          <Badge variant="neutral" className="hidden sm:inline-flex">
+        <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-2">
+          <Link
+            href="/"
+            className={cn(
+              "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]/50",
+              activeRoute === "home"
+                ? "bg-[#6366F1]/10 text-[#4F46E5]"
+                : "text-[#667085] hover:bg-[#F1F3F8] hover:text-[#172033]",
+            )}
+          >
+            Home
+          </Link>
+          <Link
+            href="/calculator"
+            className={cn(
+              "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6366F1]/50",
+              activeRoute === "calculator"
+                ? "bg-[#6366F1]/10 text-[#4F46E5]"
+                : "text-[#667085] hover:bg-[#F1F3F8] hover:text-[#172033]",
+            )}
+          >
+            Calculator
+          </Link>
+          <Badge variant="neutral" className="ml-2 hidden md:inline-flex">
             <span
               aria-hidden="true"
-              className="h-1.5 w-1.5 rounded-full bg-violet-400"
+              className="h-1.5 w-1.5 rounded-full bg-[#6366F1]"
             />
-            {activeRoute === "calculator" ? "Cost Calculator" : "Foundation Release"}
+            {activeRoute === "calculator"
+              ? "Cost Intelligence"
+              : "Enterprise Preview"}
           </Badge>
         </nav>
       </div>

@@ -106,3 +106,25 @@
 - **Boundary:** Gemini handles plain-English workload extraction only; all cost calculations and optimization decisions remain strictly in `src/lib/cost-engine/`.
 - **Spending Cap Durability Limitation:** No durable shared database or KV store is configured in this repository yet. The daily spending ledger and rate limiter are **process-local memory only** (`accountingMode: "process_local"`, `isGloballyEnforced: false`) and do **not** enforce a global cap across server restarts, multiple workers, or serverless instances.
 - **Pricing Verification:** `gemini-3.1-flash-lite` intake rates match `PRICING_SOURCES.md` (`search_summary_only`, not yet manually opened on the live page); all 17 `MODEL_CATALOG` entries remain non-`officially_verified`.
+
+---
+
+## Day 4 — December 22, 2026: Executive Dashboard, Analytics & Public Report Preview
+
+### Work Completed
+1. **Pure Dashboard Analytics Helpers (`src/lib/dashboard/analytics.ts`):**
+   - Added helpers reusing `CostEngineResult.display`, `MODEL_CATALOG`, `isModelEligibleForWorkload`, `calculateBaseCost`, and `compareCandidateModels` with zero duplicate cost calculation logic.
+   - Implemented `getSmartCta` (`> $1,000/mo` sales, `< $50/mo` notify-me, `$50–$1,000/mo` standard review; `null` when incomplete), `buildSavingsChartModel`, `hasValidSavingsPercent`, `buildWorkloadModelComparison` (top-3 unoptimized base-rate comparison), and `buildSanitizedPublicReportSummary`.
+2. **Dashboard UI Components (`src/components/results/`):**
+   - Created `savings-chart.tsx` (zero-dependency accessible horizontal bar chart with hover/focus readout and amber Stage E assumption styling), `model-comparison.tsx` (switchable per-workload top-3 eligible model comparison), `smart-cta.tsx` (threshold CTA with honest placeholder disclosures), and `report-preview.tsx` (privacy-safe anonymized summary preview with sharing deferred).
+   - Upgraded `calculation-results.tsx` into a cohesive B2B fintech dark-navy dashboard with KPI hierarchy, valid-only savings %, applied/skipped stage status table, collapsible per-workload stage explanations, and warnings panel.
+   - Passed `workloads` from `calculator-workspace.tsx` into `<CalculationResults />`.
+3. **Tests & Documentation:**
+   - Added `src/test/dashboard.test.tsx` (7 tests) covering financial metrics, chart states, zero baseline, incomplete pricing, CTA thresholds, model comparison eligibility, and sanitized report preview.
+   - Updated `ARCHITECTURE.md`, `TESTS.md`, and `BUILD_LOG.md`.
+
+### Known Limitations & Deferred Work
+- **Public report sharing is deferred:** No database/KV backend is configured yet, so shareable URLs are intentionally not generated (avoiding URL-encoded user data and unvalidated client numbers).
+- **Smart CTAs are placeholder workflows:** Live lead capture and email notifications (Supabase/Resend) are not connected yet.
+- **Model comparison ranks unoptimized base spend:** Ranks strictly on `calculateBaseCost` before caching, batching, smart routing, and committed capacity; preview and conflicting-source models are excluded by default.
+- **Pricing verification:** All 17 `MODEL_CATALOG` entries remain non-`officially_verified`.

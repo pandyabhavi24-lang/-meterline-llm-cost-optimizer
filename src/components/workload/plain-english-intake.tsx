@@ -54,10 +54,10 @@ const EMPTY_ERRORS: ParsedValidationErrors = {
 };
 
 const inputBaseClass =
-  "h-10 w-full rounded-lg border border-slate-700/80 bg-[#060b18]/90 px-3 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:border-indigo-400/70 focus:outline-none focus:ring-2 focus:ring-indigo-400/30";
+  "h-10 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-sm text-[#172033] placeholder:text-[#98A2B3] transition-colors focus:border-[#6366F1] focus:outline-none focus:ring-2 focus:ring-[#6366F1]/20";
 
 const inputErrorClass =
-  "border-rose-400/70 focus:border-rose-400 focus:ring-rose-400/30";
+  "border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/20";
 
 const PROVENANCE_META: Record<
   FieldProvenance,
@@ -108,7 +108,7 @@ function extractedToDraft(fields: ExtractedWorkloadFields): WorkloadFormDraft {
 function ProvenanceBadge({ provenance }: { provenance: FieldProvenance }) {
   const meta = PROVENANCE_META[provenance];
   return (
-    <Badge variant={meta.variant} className="px-1.5 py-0.5 text-[10px]">
+    <Badge variant={meta.variant} className="px-1.5 py-0 text-[10px]">
       {meta.label}
     </Badge>
   );
@@ -135,6 +135,7 @@ export function PlainEnglishIntake({
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isAiUnavailable, setIsAiUnavailable] = useState(false);
   const [review, setReview] = useState<ReviewState | null>(null);
   const [reviewErrors, setReviewErrors] =
     useState<ParsedValidationErrors>(EMPTY_ERRORS);
@@ -147,6 +148,7 @@ export function PlainEnglishIntake({
 
   async function handleAnalyse() {
     setErrorMessage(null);
+    setIsAiUnavailable(false);
     setConfirmedNotice(null);
     setReviewErrors(EMPTY_ERRORS);
 
@@ -188,6 +190,9 @@ export function PlainEnglishIntake({
 
       if (!response.ok) {
         const errPayload = payload as Partial<IntakeApiErrorResponse>;
+        if (errPayload.code === "AI_NOT_CONFIGURED") {
+          setIsAiUnavailable(true);
+        }
         setErrorMessage(
           errPayload.error ??
             "AI workload extraction failed. Please use the manual workload form below.",
@@ -320,29 +325,38 @@ export function PlainEnglishIntake({
   return (
     <section
       aria-labelledby="plain-english-intake-heading"
-      className="rounded-2xl border border-indigo-400/25 bg-[#0b1328]/90 p-5 shadow-xl shadow-black/20 sm:p-6"
+      className="rounded-xl border border-[#E5E7EB] bg-white p-5 shadow-xs sm:p-6"
     >
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2
+            <h3
               id="plain-english-intake-heading"
-              className="flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-50"
+              className="flex items-center gap-2 text-base font-semibold tracking-tight text-[#172033]"
             >
               <Sparkles
-                className="h-4 w-4 text-violet-300"
+                className="h-4 w-4 text-[#6366F1]"
                 aria-hidden="true"
               />
               Plain-English Workload Intake
-            </h2>
+            </h3>
             <Badge variant="accent" className="px-2 py-0.5 text-[10px]">
               Gemini extraction only
             </Badge>
+            {review ? (
+              <Badge variant="warning" className="px-2 py-0.5 text-[10px]">
+                AI-extracted draft — not yet saved
+              </Badge>
+            ) : description.trim().length > 0 ? (
+              <Badge variant="neutral" className="px-2 py-0.5 text-[10px]">
+                Unprocessed text
+              </Badge>
+            ) : null}
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+          <p className="mt-1 text-sm text-[#667085]">
             Describe your LLM usage in normal English to pre-fill a draft for
-            review. All costs and optimizations are computed deterministically
-            by Meterline&apos;s TypeScript engine.
+            review. Text typed here is never added to your saved workloads until
+            you analyse, review, and confirm it.
           </p>
         </div>
       </div>
@@ -350,7 +364,7 @@ export function PlainEnglishIntake({
       {confirmedNotice && (
         <div
           role="status"
-          className="mb-4 rounded-xl border border-emerald-400/35 bg-emerald-950/25 px-3.5 py-2.5 text-xs text-emerald-100"
+          className="mb-4 rounded-lg border border-[#059669]/25 bg-[#ECFDF5] px-3.5 py-2.5 text-xs font-medium text-[#047857]"
         >
           {confirmedNotice}
         </div>
@@ -362,7 +376,7 @@ export function PlainEnglishIntake({
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="intake-description"
-                className="text-xs font-medium text-slate-200"
+                className="text-xs font-medium text-[#172033]"
               >
                 Describe your workload
               </label>
@@ -371,10 +385,11 @@ export function PlainEnglishIntake({
                 onClick={() => {
                   setDescription(EXAMPLE_DESCRIPTION);
                   setErrorMessage(null);
+                  setIsAiUnavailable(false);
                   setConfirmedNotice(null);
                 }}
                 disabled={loading}
-                className="text-xs font-medium text-indigo-300 transition-colors hover:text-indigo-200 disabled:opacity-50"
+                className="text-xs font-medium text-[#6366F1] transition-colors hover:text-[#4F46E5] disabled:opacity-50 cursor-pointer"
               >
                 Use example description
               </button>
@@ -382,20 +397,26 @@ export function PlainEnglishIntake({
             <textarea
               id="intake-description"
               name="intakeDescription"
-              rows={4}
+              rows={3}
               maxLength={MAX_INTAKE_DESCRIPTION_CHARS}
               value={description}
               disabled={loading}
               onChange={(event) => {
                 setDescription(event.target.value);
-                if (errorMessage) setErrorMessage(null);
+                if (errorMessage) {
+                  setErrorMessage(null);
+                  setIsAiUnavailable(false);
+                }
               }}
               placeholder="e.g. We summarize 40,000 support tickets a month on gpt-6.3-astra with ~1,800 input tokens and ~300 output tokens..."
-              className="w-full resize-y rounded-lg border border-slate-700/80 bg-[#060b18]/90 px-3 py-2.5 text-sm leading-relaxed text-slate-100 placeholder:text-slate-500 transition-colors focus:border-indigo-400/70 focus:outline-none focus:ring-2 focus:ring-indigo-400/30 disabled:opacity-60"
+              className="w-full resize-y rounded-lg border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#172033] placeholder:text-[#98A2B3] transition-colors focus:border-[#6366F1] focus:outline-none focus:ring-2 focus:ring-[#6366F1]/20 disabled:bg-[#F7F8FC] disabled:opacity-70"
             />
-            <div className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
-              <span>You will review and edit all fields before adding.</span>
-              <span className="font-mono">
+            <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#98A2B3]">
+              <span>
+                You will review and edit all extracted values before adding.
+                Cost calculations always run deterministically.
+              </span>
+              <span className="font-mono tabular-nums text-[#667085]">
                 {description.length} / {MAX_INTAKE_DESCRIPTION_CHARS}
               </span>
             </div>
@@ -404,16 +425,32 @@ export function PlainEnglishIntake({
           {errorMessage && (
             <div
               role="alert"
-              className="rounded-xl border border-rose-400/35 bg-rose-950/35 p-3.5 text-xs text-rose-100"
+              className={cn(
+                "rounded-lg border p-3.5 text-xs",
+                isAiUnavailable
+                  ? "border-[#E5E7EB] bg-[#F1F3F8] text-[#172033]"
+                  : "border-[#DC2626]/25 bg-[#FEF2F2] text-[#991B1B]",
+              )}
             >
-              <div className="flex items-start gap-2">
-                <AlertCircle
-                  className="mt-0.5 h-4 w-4 shrink-0 text-rose-300"
-                  aria-hidden="true"
-                />
+              <div className="flex items-start gap-2.5">
+                {isAiUnavailable ? (
+                  <Info
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#667085]"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <AlertCircle
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]"
+                    aria-hidden="true"
+                  />
+                )}
                 <div className="space-y-1">
-                  <p>{errorMessage}</p>
-                  <p className="text-rose-200/90">
+                  <p className="font-medium">{errorMessage}</p>
+                  <p
+                    className={
+                      isAiUnavailable ? "text-[#667085]" : "text-[#B91C1C]"
+                    }
+                  >
                     Manual entry below remains fully available.
                   </p>
                 </div>
@@ -421,7 +458,7 @@ export function PlainEnglishIntake({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 pt-1">
             <Button
               type="button"
               onClick={handleAnalyse}
@@ -447,29 +484,27 @@ export function PlainEnglishIntake({
       ) : (
         <div
           aria-labelledby="intake-review-heading"
-          className="space-y-4 rounded-xl border border-slate-700/80 bg-[#060b18]/65 p-4"
+          className="space-y-4 rounded-xl border border-[#E5E7EB] bg-[#F7F8FC] p-4 sm:p-5"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h3
+              <h4
                 id="intake-review-heading"
-                className="text-sm font-semibold text-slate-50"
+                className="text-sm font-semibold text-[#172033]"
               >
                 Review extracted workload before adding
-              </h3>
-              <p className="mt-0.5 text-[11px] text-slate-400">
+              </h4>
+              <p className="mt-0.5 text-xs text-[#667085]">
                 Extracted with{" "}
-                <span className="font-mono text-slate-300">
+                <span className="font-mono text-[#172033]">
                   {review.metadata.model}
                 </span>
-                . Edit any field below, then confirm to add it to the
-                calculator.
+                . Edit any field below, then confirm to add it to your saved
+                workloads.
               </p>
             </div>
             <Badge
-              variant={
-                review.status === "ready" ? "success" : "warning"
-              }
+              variant={review.status === "ready" ? "success" : "warning"}
             >
               {review.status === "ready"
                 ? "Ready to confirm"
@@ -480,11 +515,11 @@ export function PlainEnglishIntake({
           {review.clarificationMessage && (
             <div
               role="status"
-              className="rounded-lg border border-amber-400/35 bg-amber-950/25 p-3 text-xs text-amber-100"
+              className="rounded-lg border border-[#D97706]/25 bg-[#FFFBEB] p-3 text-xs text-[#92400E]"
             >
               <div className="flex items-start gap-2">
                 <Info
-                  className="mt-0.5 h-4 w-4 shrink-0 text-amber-300"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706]"
                   aria-hidden="true"
                 />
                 <span>{review.clarificationMessage}</span>
@@ -493,11 +528,11 @@ export function PlainEnglishIntake({
           )}
 
           {review.assumptions.length > 0 && (
-            <div className="rounded-lg border border-indigo-400/25 bg-indigo-950/20 p-3 text-xs text-indigo-100">
-              <p className="font-medium text-indigo-100">
+            <div className="rounded-lg border border-[#6366F1]/20 bg-white p-3 text-xs text-[#172033]">
+              <p className="font-medium text-[#4F46E5]">
                 Inferred / defaulted notes
               </p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-indigo-200/90">
+              <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#667085]">
                 {review.assumptions.map((note) => (
                   <li key={note}>{note}</li>
                 ))}
@@ -508,12 +543,12 @@ export function PlainEnglishIntake({
           {reviewErrors.messages.length > 0 && (
             <div
               role="alert"
-              className="rounded-lg border border-rose-400/35 bg-rose-950/35 p-3 text-xs text-rose-100"
+              className="rounded-lg border border-[#DC2626]/25 bg-[#FEF2F2] p-3 text-xs text-[#991B1B]"
             >
               <p className="font-medium">
                 Please fix the highlighted fields before confirming:
               </p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-rose-200">
+              <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[#B91C1C]">
                 {reviewErrors.messages.map((message) => (
                   <li key={message}>{message}</li>
                 ))}
@@ -521,12 +556,12 @@ export function PlainEnglishIntake({
             </div>
           )}
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <div className="mb-1 flex items-center justify-between gap-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="review-workload-id"
-                  className="text-xs font-medium text-slate-200"
+                  className="text-xs font-medium text-[#172033]"
                 >
                   Workload ID
                 </label>
@@ -548,17 +583,17 @@ export function PlainEnglishIntake({
                 )}
               />
               {fieldError("workloadId") && (
-                <p className="mt-1 text-xs text-rose-300">
+                <p className="mt-1 text-xs text-[#DC2626]">
                   {fieldError("workloadId")}
                 </p>
               )}
             </div>
 
-            <div className="sm:col-span-2">
-              <div className="mb-1 flex items-center justify-between gap-2">
+            <div className="lg:col-span-2">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="review-model-id"
-                  className="text-xs font-medium text-slate-200"
+                  className="text-xs font-medium text-[#172033]"
                 >
                   Current AI model
                 </label>
@@ -591,17 +626,17 @@ export function PlainEnglishIntake({
                 ))}
               </select>
               {fieldError("currentModelId") && (
-                <p className="mt-1 text-xs text-rose-300">
+                <p className="mt-1 text-xs text-[#DC2626]">
                   {fieldError("currentModelId")}
                 </p>
               )}
             </div>
 
-            <div className="sm:col-span-2">
-              <div className="mb-1 flex items-center justify-between gap-2">
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="review-monthly-requests"
-                  className="text-xs font-medium text-slate-200"
+                  className="text-xs font-medium text-[#172033]"
                 >
                   Monthly request count
                 </label>
@@ -622,22 +657,22 @@ export function PlainEnglishIntake({
                 aria-invalid={Boolean(fieldError("monthlyRequests"))}
                 className={cn(
                   inputBaseClass,
-                  "font-mono",
+                  "font-mono tabular-nums",
                   fieldError("monthlyRequests") && inputErrorClass,
                 )}
               />
               {fieldError("monthlyRequests") && (
-                <p className="mt-1 text-xs text-rose-300">
+                <p className="mt-1 text-xs text-[#DC2626]">
                   {fieldError("monthlyRequests")}
                 </p>
               )}
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="review-input-tokens"
-                  className="text-xs font-medium text-slate-200"
+                  className="text-xs font-medium text-[#172033]"
                 >
                   Avg input tokens
                 </label>
@@ -658,22 +693,22 @@ export function PlainEnglishIntake({
                 aria-invalid={Boolean(fieldError("averageInputTokens"))}
                 className={cn(
                   inputBaseClass,
-                  "font-mono",
+                  "font-mono tabular-nums",
                   fieldError("averageInputTokens") && inputErrorClass,
                 )}
               />
               {fieldError("averageInputTokens") && (
-                <p className="mt-1 text-xs text-rose-300">
+                <p className="mt-1 text-xs text-[#DC2626]">
                   {fieldError("averageInputTokens")}
                 </p>
               )}
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="review-output-tokens"
-                  className="text-xs font-medium text-slate-200"
+                  className="text-xs font-medium text-[#172033]"
                 >
                   Avg output tokens
                 </label>
@@ -694,22 +729,22 @@ export function PlainEnglishIntake({
                 aria-invalid={Boolean(fieldError("averageOutputTokens"))}
                 className={cn(
                   inputBaseClass,
-                  "font-mono",
+                  "font-mono tabular-nums",
                   fieldError("averageOutputTokens") && inputErrorClass,
                 )}
               />
               {fieldError("averageOutputTokens") && (
-                <p className="mt-1 text-xs text-rose-300">
+                <p className="mt-1 text-xs text-[#DC2626]">
                   {fieldError("averageOutputTokens")}
                 </p>
               )}
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="review-task-type"
-                  className="text-xs font-medium text-slate-200"
+                  className="text-xs font-medium text-[#172033]"
                 >
                   Task type
                 </label>
@@ -735,10 +770,10 @@ export function PlainEnglishIntake({
             </div>
 
             <div>
-              <div className="mb-1 flex items-center justify-between gap-2">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label
                   htmlFor="review-quality-requirement"
-                  className="text-xs font-medium text-slate-200"
+                  className="text-xs font-medium text-[#172033]"
                 >
                   Quality requirement
                 </label>
@@ -765,86 +800,91 @@ export function PlainEnglishIntake({
               </select>
             </div>
 
-            <div>
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <label
-                  htmlFor="review-repeated-input"
-                  className="text-xs font-medium text-slate-200"
-                >
-                  Repeated prefix (%)
-                </label>
-                <ProvenanceBadge
-                  provenance={review.fieldProvenance.repeatedInputPercent}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-1">
+                  <label
+                    htmlFor="review-repeated-input"
+                    className="truncate text-xs font-medium text-[#172033]"
+                  >
+                    Repeated prefix (%)
+                  </label>
+                  <ProvenanceBadge
+                    provenance={review.fieldProvenance.repeatedInputPercent}
+                  />
+                </div>
+                <input
+                  id="review-repeated-input"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={100}
+                  step="any"
+                  value={review.draft.repeatedInputPercent}
+                  onChange={(e) =>
+                    handleReviewFieldChange(
+                      "repeatedInputPercent",
+                      e.target.value,
+                    )
+                  }
+                  aria-invalid={Boolean(fieldError("repeatedInputPercent"))}
+                  className={cn(
+                    inputBaseClass,
+                    "font-mono tabular-nums",
+                    fieldError("repeatedInputPercent") && inputErrorClass,
+                  )}
                 />
-              </div>
-              <input
-                id="review-repeated-input"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                max={100}
-                step="any"
-                value={review.draft.repeatedInputPercent}
-                onChange={(e) =>
-                  handleReviewFieldChange(
-                    "repeatedInputPercent",
-                    e.target.value,
-                  )
-                }
-                aria-invalid={Boolean(fieldError("repeatedInputPercent"))}
-                className={cn(
-                  inputBaseClass,
-                  "font-mono",
-                  fieldError("repeatedInputPercent") && inputErrorClass,
+                {fieldError("repeatedInputPercent") && (
+                  <p className="mt-1 text-xs text-[#DC2626]">
+                    {fieldError("repeatedInputPercent")}
+                  </p>
                 )}
-              />
-              {fieldError("repeatedInputPercent") && (
-                <p className="mt-1 text-xs text-rose-300">
-                  {fieldError("repeatedInputPercent")}
-                </p>
-              )}
-            </div>
+              </div>
 
-            <div>
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <label
-                  htmlFor="review-batchable-percent"
-                  className="text-xs font-medium text-slate-200"
-                >
-                  Batchable (%)
-                </label>
-                <ProvenanceBadge
-                  provenance={review.fieldProvenance.batchablePercent}
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-1">
+                  <label
+                    htmlFor="review-batchable-percent"
+                    className="truncate text-xs font-medium text-[#172033]"
+                  >
+                    Batchable (%)
+                  </label>
+                  <ProvenanceBadge
+                    provenance={review.fieldProvenance.batchablePercent}
+                  />
+                </div>
+                <input
+                  id="review-batchable-percent"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={100}
+                  step="any"
+                  value={review.draft.batchablePercent}
+                  onChange={(e) =>
+                    handleReviewFieldChange("batchablePercent", e.target.value)
+                  }
+                  aria-invalid={Boolean(fieldError("batchablePercent"))}
+                  className={cn(
+                    inputBaseClass,
+                    "font-mono tabular-nums",
+                    fieldError("batchablePercent") && inputErrorClass,
+                  )}
                 />
-              </div>
-              <input
-                id="review-batchable-percent"
-                type="number"
-                inputMode="decimal"
-                min={0}
-                max={100}
-                step="any"
-                value={review.draft.batchablePercent}
-                onChange={(e) =>
-                  handleReviewFieldChange("batchablePercent", e.target.value)
-                }
-                aria-invalid={Boolean(fieldError("batchablePercent"))}
-                className={cn(
-                  inputBaseClass,
-                  "font-mono",
-                  fieldError("batchablePercent") && inputErrorClass,
+                {fieldError("batchablePercent") && (
+                  <p className="mt-1 text-xs text-[#DC2626]">
+                    {fieldError("batchablePercent")}
+                  </p>
                 )}
-              />
-              {fieldError("batchablePercent") && (
-                <p className="mt-1 text-xs text-rose-300">
-                  {fieldError("batchablePercent")}
-                </p>
-              )}
+              </div>
             </div>
           </div>
 
-          <p className="text-[11px] text-slate-400">
-            Intake guard: process-local daily cap (${review.metadata.budget.dailyLimitUsd.toFixed(2)} limit, estimated max ${review.metadata.estimatedRequestCostUsd.toFixed(5)} for this request — not globally enforced across restarts/instances).
+          <p className="text-[11px] text-[#667085]">
+            Intake guard: process-local daily cap ($
+            {review.metadata.budget.dailyLimitUsd.toFixed(2)} limit, estimated
+            max ${review.metadata.estimatedRequestCostUsd.toFixed(5)} for this
+            request — not globally enforced across restarts/instances).
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">

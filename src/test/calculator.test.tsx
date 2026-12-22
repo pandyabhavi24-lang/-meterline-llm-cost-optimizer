@@ -108,7 +108,7 @@ describe("Meterline Day 3 Calculator", () => {
     render(<CalculatorPage />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /llm cost calculator/i }),
+      screen.getByRole("heading", { level: 1, name: /llm cost optimizer/i }),
     ).toBeDefined();
     expect(screen.getByLabelText(/workload id/i)).toBeDefined();
     const modelSelect = screen.getByLabelText(
@@ -386,7 +386,7 @@ describe("Meterline Day 3 Calculator", () => {
 
   it("renders safely on the server without accessing localStorage", () => {
     const html = renderToString(<CalculatorPage />);
-    expect(html).toContain("LLM Cost Calculator");
+    expect(html).toContain("LLM Cost Optimizer");
     expect(html).toContain("No workloads added yet");
   });
 

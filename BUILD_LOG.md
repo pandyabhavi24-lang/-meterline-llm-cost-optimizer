@@ -120,7 +120,7 @@
    - Upgraded `calculation-results.tsx` into a cohesive B2B fintech dark-navy dashboard with KPI hierarchy, valid-only savings %, applied/skipped stage status table, collapsible per-workload stage explanations, and warnings panel.
    - Passed `workloads` from `calculator-workspace.tsx` into `<CalculationResults />`.
 3. **Tests & Documentation:**
-   - Added `src/test/dashboard.test.tsx` (7 tests) covering financial metrics, chart states, zero baseline, incomplete pricing, CTA thresholds, model comparison eligibility, and sanitized report preview.
+   - Added `src/test/dashboard.test.tsx` (originally 7 tests; later expanded to 8 tests) covering financial metrics, chart states, zero baseline, incomplete pricing, CTA thresholds, model comparison eligibility, and sanitized report preview.
    - Updated `ARCHITECTURE.md`, `TESTS.md`, and `BUILD_LOG.md`.
 
 ### Known Limitations & Deferred Work
@@ -157,10 +157,26 @@
    - Added server-only `src/lib/email/resend.ts` with HTML escaping, plain-text fallback, optional sales alert, and honest `accepted`/`skipped`/`failed` status.
    - Added `src/lib/leads/{lead-schema,leads-handler}.ts`, `src/app/api/leads/route.ts`, and `src/components/results/lead-capture-form.tsx` wired into `SmartCta` (`sales`, `notify`) and `ReportPreview` (`report_email`).
 5. **Tests & Documentation:**
-   - Added `src/test/day5-integration.test.ts` (13 mocked tests) and updated `src/test/dashboard.test.tsx`.
+   - Added `src/test/day5-integration.test.ts` (originally 13 mocked tests; expanded to 19 after reliability and security fixes) and updated `src/test/dashboard.test.tsx`.
    - Updated `.env.example`, `README.md`, `ARCHITECTURE.md`, `TESTS.md`, `RETRO.md`, and `BUILD_LOG.md`.
 
 ### Remaining External Steps (Honestly Disclosed)
 - Apply `supabase/migrations/20261223154600_day5_foundation.sql` to a live Supabase project.
 - Configure real `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `IP_HASH_SALT`, `LLM_API_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `APP_URL` in Vercel.
 - Run live Supabase/Resend/Gemini smoke tests and Lighthouse audits on the deployed URL.
+
+---
+
+## Day 6 — December 23, 2026: Final Audit, Documentation & Demo Readiness
+
+### Audit Findings
+- **Git & secrets:** Clean baseline on `main` (`170b00c`). `.gitignore` ignores `.env*` (except `.env.example`), `.vercel`, `.next/`, and `*.pem`. Zero `NEXT_PUBLIC_` secrets, `console.*` debug statements, or `TODO`/`FIXME` markers found in `src/`.
+- **Vercel readiness:** `next.config.ts` uses `cacheComponents: true` and `partialPrefetching: true`; `/reports/[slug]` opts into dynamic rendering with `connection()` + `<Suspense>`. No local filesystem writes. All API routes are serverless-compatible.
+- **Security hardening verified (committed in `170b00c`):** Streaming bounded JSON body reader (`request.body.getReader()`), Vercel-only IP header trust in production, fail-closed RPC exception & payload validation, un-clamped actual spend reconciliation, atomic 24-hour lead deduplication (`pg_advisory_xact_lock`), and controlled `503` responses on thrown DB errors.
+- **Documentation drift fixed:** Updated stale Day 1/Day 2 labels in `ARCHITECTURE.md`, `TESTS.md`, `GTM.md`, `UNIT_ECONOMICS.md`, `LANDING_COPY.md`, and `METRICS.md`; added end-to-end demo flow and manual Lighthouse instructions in `README.md`.
+
+### External Prerequisites Still Pending
+- Apply `supabase/migrations/20261223154600_day5_foundation.sql` to a real Supabase project.
+- Configure server-only environment variables in Vercel and verify a Resend sending domain.
+- Execute live smoke tests (Supabase, Resend, Gemini) and browser Lighthouse audits (`/` and `/calculator` and a live `/reports/<slug>`).
+- Fill in actual personal hours spent, conduct real interviews in `CUSTOMER_CONVERSATIONS.md`, and verify the 17 `MODEL_CATALOG` entries directly on official provider pricing pages.

@@ -1,6 +1,6 @@
 # Meterline – Testing Strategy & Verification Plan
 
-**Last Updated:** December 23, 2026 (Days 1–6 Complete)
+**Last Updated:** December 23, 2026 (Local Implementation Verified — External Live Tests Pending)
 
 ---
 
@@ -19,7 +19,7 @@
 - `src/test/landing.test.tsx`: Smoke tests verifying that the Day 1 Meterline landing page renders the brand identity (`Meterline`), subtitle (`LLM Cost Optimizer`), hero headline, product summary, and placeholder CTA.
 - `src/test/utils.test.ts`: Unit tests verifying the `cn` class-merging utility.
 
-*(Actual execution results from Day 1 verification will be recorded in the Day 1 completion report and verified in CI logs; no unexecuted future tests are claimed here.)*
+*(Historical note from Day 1; all tests below are executed as part of the current 8-file, 95-test local Vitest run.)*
 
 ---
 
@@ -59,7 +59,7 @@
 ## 4. Day 3 Calculator & Plain-English Intake Test Coverage
 
 - `src/test/calculator.test.tsx` (9 tests): form rendering with all 9 `Workload` fields and `MODEL_CATALOG` options, multi-workload addition matching `result.display`, edit/remove/confirm-clear-all, `validateWorkloads` error messages (decimal requests, negative values, out-of-range %, blank numeric inputs, duplicate IDs), `localStorage` save/restore, corrupted/invalid storage recovery, unavailable-storage in-memory persistence, SSR safety (`renderToString`), and missing pricing rendered as `"Unavailable"` instead of `"$0.00"`.
-- `src/test/intake.test.tsx` (13 tests, Gemini SDK and `fetch` mocked strictly in tests):
+- `src/test/intake.test.tsx` (17 tests, Gemini SDK and `fetch` mocked strictly in tests — originally 13 on Day 3, expanded in subsequent iterations):
   1. Lowercase standard JSON Schema types emitted for `responseJsonSchema`.
   2. Valid extraction response + usage metadata budget reconciliation + secret non-leakage.
   3. Missing/ambiguous fields return `status: "needs_clarification"` with `null` values marked `"missing"`.
@@ -78,7 +78,7 @@
 
 ## 5. Day 4 Executive Dashboard Test Coverage
 
-- `src/test/dashboard.test.tsx` (7 tests):
+- `src/test/dashboard.test.tsx` (8 tests — originally 7 on Day 4, plus stage-share percentage precision formatting; updated on Day 5 for interactive lead capture and shareable report controls):
   1. Empty state when no workloads have been calculated.
   2. Exact `result.display` KPI metrics, valid savings %, and accessible 5-stage savings chart (including keyboard focus readout on Stage E assumption bar).
   3. Zero-baseline workload hides savings % (`Percentage N/A`) and shows zero-savings chart notice.
@@ -89,37 +89,65 @@
 
 ---
 
-## 6. Day 5 Step 1 Supabase Foundation Tests (Static & Mocked Only)
+## 6. Day 5 Supabase Foundation Tests (Static & Mocked Only)
 
-- `src/test/supabase-foundation.test.ts` (10 unit/static tests — **NOT** live Supabase integration tests):
+- `src/test/supabase-foundation.test.ts` (12 unit/static tests — **NOT** live Supabase integration tests):
   1. Static migration check confirming all 5 tables exist with RLS enabled and `anon`/`authenticated`/`public` access revoked.
   2. Static constraint check verifying `< $5.00` daily budget CHECK, UTC accounting, foreign keys, and 64-char hex `ip_hash` (no raw IP columns).
-  3. Static RPC security check verifying `SECURITY DEFINER`, fixed `search_path = pg_catalog, public`, `for update` row locks, and `service_role`-only `EXECUTE` grants on all 3 RPCs.
+  3. Static RPC security check verifying `SECURITY DEFINER`, fixed `search_path = pg_catalog, public`, `for update` row locks, `pg_advisory_xact_lock`, removal of permanent unique index, `>= v_effective_limit` check, and `service_role`-only `EXECUTE` grants on all 4 RPCs.
   4. Server-only helper config validation (missing/invalid `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` fail closed).
-  5. Deterministic salted SHA-256 IP hashing (`hashClientIp`).
-  6. Mocked atomic budget reservation, exhaustion, and concurrent `Promise.all` reservation test (cannot overspend).
-  7. Mocked idempotent reconciliation test (including `actualCostUsd: null` retaining the reservation safely).
-  8. Mocked UTC fixed-window rate-limit boundary test.
-  9. Client-side input validation test ensuring invalid inputs fail before calling `rpc`.
+  5. Browser guard check refusing execution when `window` is defined.
+  6. Deterministic salted SHA-256 IP hashing (`hashClientIp`).
+  7. Mocked atomic budget reservation, exhaustion, and concurrent `Promise.all` reservation test (cannot overspend).
+  8. Mocked idempotent reconciliation test (including `actualCostUsd: null` retaining the reservation, and un-clamped actual cost exceeding the reservation causing the next reservation to be denied).
+  9. Mocked UTC fixed-window rate-limit boundary test.
+  10. Client-side input validation test ensuring invalid inputs fail before calling `rpc`.
+  11. Thrown exception handling across all 3 budget/rate-limit RPC wrappers.
+  12. Malformed database response rejection (no silent coercion to `0`/`false`, handles `not_found`).
 
 ---
 
-## 7. Day 5–6 API, Reports, Leads & Email Tests (Mocked Only)
+## 7. Day 5–6 API, Reports, Leads, Email & Security Tests (Mocked Only)
 
-- `src/test/day5-integration.test.ts` (13 unit/mocked integration tests — **NOT** live external API tests):
+- `src/test/day5-integration.test.ts` (19 unit/mocked integration tests — **NOT** live external API tests):
   1. Gemini intake fails closed (`503`) in production when Supabase is not configured.
   2. Gemini intake fails closed (`503`) in production when `IP_HASH_SALT` is missing.
   3. Oversized intake payload rejected with `413 PAYLOAD_TOO_LARGE` before calling RPCs or Gemini.
   4. Shared atomic RPC path reports `accountingMode: "supabase_atomic"` and `isGloballyEnforced: true`.
   5. Gemini timeout retains reservation (`actualCostUsd: null`).
   6. Shared rate-limit exhaustion (`429`), budget exhaustion (`429`), and RPC error (`503`).
-  7. Report creation generates unique CSPRNG slugs, recomputes totals server-side (ignores tampered client totals), and strips workload IDs/PII.
-  8. Expiration and revocation helper (`isReportUnavailable`) marks expired/revoked reports unavailable.
-  9. Report creation returns `503` on Supabase insert failure.
-  10. Valid sales lead saves hashed IP, server-verified savings from report slug, escapes HTML, and accepts Resend send.
-  11. Resend failure preserves saved lead (`email_status: "failed"`) without leaking provider secrets.
-  12. Invalid email (`400`), missing consent (`400`), honeypot (`202` with zero DB write), duplicate (`409`), rate limit (`429`), and DB error (`503`).
-  13. HTML escaping and `skipped` outcome when Resend credentials are missing.
+  7. Conservative reservation snapshot with `isGloballyEnforced: false` when reconciliation returns `retained`, `not_found`, or throws.
+  8. Report creation generates unique CSPRNG slugs, recomputes totals server-side (ignores tampered client totals), and strips workload IDs/PII.
+  9. Expiration and revocation helper (`isReportUnavailable`) marks expired/revoked reports unavailable.
+  10. Report creation returns `503` on Supabase insert failure.
+  11. Valid sales lead saves hashed IP, server-verified savings from report slug, escapes HTML, and accepts Resend send.
+  12. Resend failure preserves saved lead (`email_status: "failed"`) without leaking provider secrets.
+  13. Invalid email (`400`), missing consent (`400`), honeypot (`202` with zero DB write), duplicate (`409`), rate limit (`429`), and DB error (`503`).
+  14. HTML escaping and `skipped` outcome when Resend credentials are missing.
+  15. Concurrent duplicate submissions (with and without `report_id`) yield one `201` and one `409`, and resubmission succeeds after 24 hours.
+  16. Thrown DB exceptions return controlled `503`, while throwing on `updateLeadEmailStatus` preserves the saved lead (`201`).
+  17. Streaming bounded JSON reader cancels oversized body immediately even with missing/misleading `Content-Length`.
+  18. Valid bounded JSON parses and malformed UTF-8 is rejected (`400`).
+  19. IP header trust ignores client-supplied `x-forwarded-for` in production/Vercel and trusts `x-vercel-forwarded-for` / `x-real-ip`.
+
+---
+
+## 8. Test Inventory Summary
+
+Executed locally via `npm test` (`vitest run`): **8 test files, 95 tests passed, 0 failed**:
+
+| File | Tests | Category |
+| :--- | :---: | :--- |
+| `src/test/utils.test.ts` | 1 | Unit |
+| `src/test/landing.test.tsx` | 2 | Component |
+| `src/test/cost-engine.test.ts` | 27 | Unit (deterministic fixtures) |
+| `src/test/calculator.test.tsx` | 9 | Component / Unit (`localStorage` mocked) |
+| `src/test/intake.test.tsx` | 17 | Mocked integration (Gemini SDK & `fetch`) |
+| `src/test/dashboard.test.tsx` | 8 | Component / Unit |
+| `src/test/supabase-foundation.test.ts` | 12 | Static SQL + Mocked RPC unit |
+| `src/test/day5-integration.test.ts` | 19 | Mocked integration (RPCs, Resend, Gemini, streaming & IP trust) |
+
+- **Live external integration tests (Supabase, Resend, Gemini API, Vercel, Lighthouse):** Not yet executed (pending real credentials and live deployment).
 
 ---
 

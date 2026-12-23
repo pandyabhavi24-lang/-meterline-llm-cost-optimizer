@@ -2,7 +2,7 @@
 
 **Meterline** is a full-stack Next.js application that helps developers and engineering teams analyze LLM API workloads, compare model pricing across a 5-stage deterministic optimization pipeline (no double counting), extract workloads from plain English using Gemini, share anonymized public reports, and capture leads with transactional email notifications.
 
-> **Current Status (Days 1–6 Code Complete):** All application code, Supabase SQL migrations, server-only API routes, Pearl White UI, mocked unit/integration tests, and GitHub Actions CI are implemented. Live external services (**Supabase**, **Resend**, **Gemini API**, **Vercel**) require real project credentials and deployment steps listed below before claiming live production enforcement.
+> **Current Status (Local Implementation & Verification Complete — Deployment Pending):** Application code, Supabase SQL migrations, server-only API routes, Pearl White UI, mocked unit/integration tests, and GitHub Actions CI are implemented and verified locally. Live deployment and external verification (**Supabase**, **Resend**, **Gemini API**, **Vercel**, and **Lighthouse**) remain pending until real project credentials are configured.
 
 ---
 
@@ -11,7 +11,7 @@
 - **Landing Page (`/`)**: Pearl White enterprise SaaS presentation linking to the calculator.
 - **Multi-Workload Calculator (`/calculator`)**: Manual 9-field workload entry with Zod validation, edit/remove/clear confirmation, and SSR-safe `localStorage` persistence.
 - **Deterministic Cost Engine (`src/lib/cost-engine/`)**: 12-decimal `BigInt` fixed-point math across 5 sequential stages (Model Downgrade → Prompt Caching → Batch Processing → Smart Routing → 20% Committed-Capacity Assignment Assumption). Zero AI math.
-- **Plain-English Gemini Intake (`POST /api/workload-intake`)**: Structured JSON extraction via `@google/genai` (`gemini-3.1-flash-lite`) with provenance badges (`Explicit`, `Inferred`, `Defaulted`, `Missing`), user review before adding, and full manual fallback. Protected by bounded body size (`16 KB`), hashed-IP rate limiting, and a hard `< $5/day` UTC budget cap backed by atomic Supabase PostgreSQL RPCs in production (fails closed if DB/salt missing).
+- **Plain-English Gemini Intake (`POST /api/workload-intake`)**: Structured JSON extraction via `@google/genai` (`gemini-3.1-flash-lite`) with provenance badges (`Explicit`, `Inferred`, `Defaulted`, `Missing`), user review before adding, and full manual fallback. Protected by bounded streaming body size (`16 KB`), hashed-IP rate limiting, and an atomic pre-request reservation cap below `$5/day` (UTC) backed by Supabase PostgreSQL RPCs in production (fails closed if DB/salt missing; this is a pre-request reservation cap, not an absolute guarantee that actual provider charges cannot exceed `$5`).
 - **Executive Dashboard**: KPI cards, accessible horizontal stage-savings bar chart, top-3 eligible base-rate model comparison, pricing-completeness & verification banners, and threshold-driven Smart CTAs.
 - **Shareable Public Reports (`POST /api/reports` & `/reports/[slug]`)**: Server-side Zod validation and deterministic recomputation, PII/workload-ID stripping via `buildSanitizedPublicReportSummary()`, 192-bit CSPRNG URL-safe slug, expiration/revocation support, read-only dynamic rendering compatible with Next.js 16 `cacheComponents`.
 - **Lead Capture & Resend Delivery (`POST /api/leads`)**: Pearl White form wired to Smart CTAs (`> $1,000/mo` sales, `< $50/mo` notify) and report email sharing (`report_email`), with Zod validation, explicit consent, honeypot spam trap, salted IP hashing, 24-hour deduplication, DB-first persistence, HTML-escaped templates with plain-text fallback, and safe failure handling.
@@ -85,7 +85,7 @@ Never prefix any secret with `NEXT_PUBLIC_`.
      npx supabase db push
      ```
    - **Dashboard SQL Editor:** Paste the entire migration file into **SQL Editor → New query** and run it.
-3. Verify all 5 tables (`public_reports`, `leads`, `ai_daily_budget`, `ai_budget_reservations`, `api_rate_limits`) have RLS enabled and all 3 RPCs (`reserve_ai_budget`, `reconcile_ai_budget`, `check_and_increment_rate_limit`) are restricted to `service_role`.
+3. Verify all 5 tables (`public_reports`, `leads`, `ai_daily_budget`, `ai_budget_reservations`, `api_rate_limits`) have RLS enabled and all 4 RPCs (`reserve_ai_budget`, `reconcile_ai_budget`, `check_and_increment_rate_limit`, `insert_lead_if_not_recent_duplicate`) are restricted to `service_role`.
 
 ---
 
@@ -105,6 +105,17 @@ npm run typecheck  # TypeScript strict check (tsc --noEmit)
 npm test           # Vitest unit & mocked integration tests
 npm run build      # Next.js production build
 ```
+
+---
+
+## End-to-End Demo Flow
+
+1. **Landing page (`/`)** — Overview of Meterline's Pearl White enterprise interface and CTA to `/calculator` *(works with zero credentials)*.
+2. **Calculator (`/calculator`)** — Add two or more workloads manually using the 9-field Zod-validated form *(works locally with `localStorage`, zero credentials)*.
+3. **Plain-English AI intake** — Enter a natural-language workload description, click analyze, and review extracted values with provenance badges before confirming *(requires `LLM_API_KEY`; falls back cleanly to manual entry if unconfigured)*.
+4. **Optimization dashboard** — Review KPI totals, the 5-stage horizontal savings chart, model comparison table, and estimate/verification banners *(works locally, zero credentials)*.
+5. **Public shareable report (`/reports/[slug]`)** — Click **Create shareable link** to trigger server-side recomputation and sanitization, then copy/open the anonymized read-only link *(requires Supabase + applied migration)*.
+6. **Lead capture** — Use the threshold Smart CTA (`> $1,000/mo` sales review, `< $50/mo` pricing drop alerts) or **Email report link** *(requires Supabase; email confirmation additionally requires `RESEND_API_KEY` and verified `RESEND_FROM_EMAIL`)*.
 
 ---
 

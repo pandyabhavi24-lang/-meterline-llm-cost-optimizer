@@ -1,6 +1,6 @@
 # Meterline – Landing Page Copy & Messaging Guide
 
-**Last Updated:** December 18, 2026 (Day 1 Foundation)
+**Last Updated:** December 23, 2026 (Day 6 Review — Pearl White UI)
 
 ---
 
@@ -17,7 +17,7 @@
 - **Eyebrow Badge:** `LLM Cost Optimizer`
 - **Headline (H1):** `Cut LLM API spend without guessing on quality.`
 - **Subheadline:** `Meterline models real-world token pricing across major AI providers—accounting for prompt caching, batch discounts, and context cliffs—so your team can choose the right model for every workload.`
-- **Primary CTA (Day 1 Placeholder):** `Optimizer Launching Soon` / `Explore Pricing & Benchmarks` (placeholder interaction signaling upcoming Day 2+ calculator without faking unbuilt functionality).
+- **Primary CTA:** Links directly to `/calculator` (`Analyze Workloads` / Pearl White enterprise layout).
 
 ---
 

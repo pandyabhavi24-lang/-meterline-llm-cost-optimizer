@@ -1,6 +1,6 @@
 # Meterline – Unit Economics Model (Hypothetical Planning Skeleton)
 
-> **Important Notice:** All figures and cost drivers below are **hypothetical planning assumptions** for future modeling. Meterline has **zero users, zero revenue, and no measured CAC or LTV** as of Day 1 (December 18, 2026).
+> **Important Notice:** All figures and cost drivers below are **hypothetical planning assumptions** for future modeling. Meterline has **zero users, zero revenue, and no measured CAC or LTV** (reviewed Day 6, December 23, 2026).
 
 ---
 

@@ -1,6 +1,6 @@
 # Meterline – Go-To-Market (GTM) Plan
 
-> **Disclaimer:** This document contains **planning hypotheses and unvalidated assumptions** created on Day 1 (December 18, 2026). No revenue, customer traction, or channel conversion metrics exist yet.
+> **Disclaimer:** This document contains **planning hypotheses and unvalidated assumptions** (originally drafted December 18, 2026; reviewed Day 6). No revenue, customer traction, or channel conversion metrics exist yet.
 
 ---
 

@@ -1,29 +1,34 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowRight, Bell, Mail } from "lucide-react";
 import { formatUsd } from "@/lib/calculator/draft";
 import type { SmartCtaRecommendation } from "@/lib/dashboard/analytics";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { LeadCaptureForm } from "@/components/results/lead-capture-form";
 import { cn } from "@/lib/utils/cn";
 
 export interface SmartCtaProps {
   recommendation: SmartCtaRecommendation | null;
+  reportSlug?: string | null;
 }
 
 /**
  * Threshold-driven CTA card (`> $1,000/mo` sales, `< $50/mo` notify-me,
- * `$50–$1,000/mo` neutral review). Deferred backend workflows are explicitly
- * marked "Coming soon" with disabled buttons so nothing pretends to submit.
+ * `$50–$1,000/mo` neutral review). Connects sales and notify CTAs to the
+ * real server-validated lead-capture form (`POST /api/leads`).
  */
-export function SmartCta({ recommendation }: SmartCtaProps) {
+export function SmartCta({ recommendation, reportSlug = null }: SmartCtaProps) {
+  const [formOpen, setFormOpen] = useState(false);
+
   if (!recommendation) {
     return null;
   }
 
   const isSales = recommendation.tier === "sales";
   const isNotify = recommendation.tier === "notify";
-  const isDeferred = isSales || isNotify;
+  const isLeadTier = isSales || isNotify;
 
   function handleReviewClick() {
     const target = document.getElementById("optimization-breakdown-heading");
@@ -52,11 +57,6 @@ export function SmartCta({ recommendation }: SmartCtaProps) {
             >
               {recommendation.eyebrow}
             </Badge>
-            {isDeferred && (
-              <Badge variant="warning" className="px-2 py-0.5 text-[10px]">
-                Coming soon
-              </Badge>
-            )}
             <span className="font-mono text-xs text-[#667085] tabular-nums">
               {formatUsd(recommendation.monthlySavingsDisplay)}/mo
               {recommendation.isEstimateOnly ? " est." : ""}
@@ -68,20 +68,14 @@ export function SmartCta({ recommendation }: SmartCtaProps) {
           <p className="max-w-3xl text-xs leading-relaxed text-[#667085]">
             {recommendation.description}
           </p>
-          {isDeferred && (
-            <p className="text-[11px] text-[#98A2B3]">
-              {recommendation.placeholderNote}
-            </p>
-          )}
         </div>
 
-        {isDeferred ? (
+        {isLeadTier ? (
           <Button
             type="button"
-            variant="secondary"
+            variant={isSales ? "primary" : "secondary"}
             size="default"
-            disabled
-            aria-label={`${recommendation.actionLabel} (coming soon)`}
+            onClick={() => setFormOpen((prev) => !prev)}
             className="shrink-0"
           >
             {isSales ? (
@@ -89,7 +83,7 @@ export function SmartCta({ recommendation }: SmartCtaProps) {
             ) : (
               <Bell className="h-4 w-4" aria-hidden="true" />
             )}
-            {recommendation.actionLabel} — Coming soon
+            {recommendation.actionLabel}
           </Button>
         ) : (
           <Button
@@ -104,6 +98,14 @@ export function SmartCta({ recommendation }: SmartCtaProps) {
           </Button>
         )}
       </div>
+
+      {isLeadTier && formOpen && (
+        <LeadCaptureForm
+          intent={isSales ? "sales" : "notify"}
+          reportSlug={reportSlug}
+          onClose={() => setFormOpen(false)}
+        />
+      )}
     </aside>
   );
 }

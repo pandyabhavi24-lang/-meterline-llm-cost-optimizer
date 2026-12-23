@@ -128,3 +128,39 @@
 - **Smart CTAs are placeholder workflows:** Live lead capture and email notifications (Supabase/Resend) are not connected yet.
 - **Model comparison ranks unoptimized base spend:** Ranks strictly on `calculateBaseCost` before caching, batching, smart routing, and committed capacity; preview and conflicting-source models are excluded by default.
 - **Pricing verification:** All 17 `MODEL_CATALOG` entries remain non-`officially_verified`.
+
+---
+
+## Day 5 Step 1 — December 23, 2026: Supabase Database Foundation
+
+### Work Completed
+1. **Dependencies:** Installed `@supabase/supabase-js` (`^2.121.0`) and `resend` (`^6.51.2`).
+2. **Timestamped SQL Migration:** Created `supabase/migrations/20261223154600_day5_foundation.sql` defining:
+   - Tables: `public_reports`, `leads`, `ai_daily_budget`, `ai_budget_reservations`, `api_rate_limits` (RLS enabled, default-deny for `public`/`anon`/`authenticated`, `service_role` only, UTC timestamps, salted `ip_hash` only).
+   - Atomic RPCs: `reserve_ai_budget`, `reconcile_ai_budget`, `check_and_increment_rate_limit` (`SECURITY DEFINER`, fixed `search_path = pg_catalog, public`, `for update` row locks, restricted `EXECUTE` grants).
+3. **Server-Only Helper:** Added `src/lib/db/supabase-server.ts` with browser guard, env validation, salted IP hashing (`hashClientIp`), and input-validated typed RPC wrappers.
+4. **Environment Template:** Updated `.env.example` with server-only `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and optional `IP_HASH_SALT` (removed unused `SUPABASE_ANON_KEY`).
+5. **Tests & Docs:** Added `src/test/supabase-foundation.test.ts` (10 static/mocked tests) and updated `ARCHITECTURE.md`, `TESTS.md`, and `BUILD_LOG.md`.
+
+## Day 5 Step 2 & Day 6 — December 23, 2026: Full Backend Integration, Reports, Leads, Email & Docs
+
+### Work Completed
+1. **Shared Security Helpers (`src/lib/security/request-security.ts`):**
+   - Added bounded raw JSON body reader (`readJsonWithSizeLimit` returning `413` before `JSON.parse`), trusted proxy IP extraction, fail-closed production `IP_HASH_SALT` check, salted SHA-256 bucket builder, `APP_URL`, and `REPORT_TTL_DAYS` helpers.
+2. **Gemini Intake Hardening (`src/lib/ai/intake-handler.ts`):**
+   - Wired `POST /api/workload-intake` to atomic Supabase RPCs (`check_and_increment_rate_limit`, `reserve_ai_budget`, `reconcile_ai_budget`) when configured, **failing closed (`503`) in production** if Supabase or `IP_HASH_SALT` is missing.
+   - Kept conservative reservation retention when provider usage metadata is missing/uncertain.
+3. **Public Shareable Reports (`POST /api/reports` & `/reports/[slug]`):**
+   - Added `src/lib/reports/{report-service,reports-handler}.ts`, `src/app/api/reports/route.ts`, and dynamic Next.js 16 `cacheComponents`-compatible `src/app/reports/[slug]/page.tsx`.
+   - Recomputes totals strictly on the server with `calculateCosts()`, strips PII/workload IDs via `buildSanitizedPublicReportSummary()`, uses 192-bit CSPRNG slugs, supports expiration/revocation (`404`), and upgraded `ReportPreview` with copy/open/email controls.
+4. **Resend Email Service & Lead Capture (`POST /api/leads`):**
+   - Added server-only `src/lib/email/resend.ts` with HTML escaping, plain-text fallback, optional sales alert, and honest `accepted`/`skipped`/`failed` status.
+   - Added `src/lib/leads/{lead-schema,leads-handler}.ts`, `src/app/api/leads/route.ts`, and `src/components/results/lead-capture-form.tsx` wired into `SmartCta` (`sales`, `notify`) and `ReportPreview` (`report_email`).
+5. **Tests & Documentation:**
+   - Added `src/test/day5-integration.test.ts` (13 mocked tests) and updated `src/test/dashboard.test.tsx`.
+   - Updated `.env.example`, `README.md`, `ARCHITECTURE.md`, `TESTS.md`, `RETRO.md`, and `BUILD_LOG.md`.
+
+### Remaining External Steps (Honestly Disclosed)
+- Apply `supabase/migrations/20261223154600_day5_foundation.sql` to a live Supabase project.
+- Configure real `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `IP_HASH_SALT`, `LLM_API_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and `APP_URL` in Vercel.
+- Run live Supabase/Resend/Gemini smoke tests and Lighthouse audits on the deployed URL.

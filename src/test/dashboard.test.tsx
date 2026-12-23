@@ -255,10 +255,11 @@ describe("Day 4 Dashboard — Analytics Helpers & UI", () => {
     render(<SmartCta recommendation={highCta} />);
     expect(screen.getByText(/talk to engineering sales/i)).toBeDefined();
     const salesButton = screen.getByRole("button", {
-      name: /request optimization review \(coming soon\)/i,
+      name: /request optimization review/i,
     }) as HTMLButtonElement;
-    expect(salesButton.disabled).toBe(true);
-    expect(screen.getByText(/placeholder workflow/i)).toBeDefined();
+    expect(salesButton.disabled).toBe(false);
+    fireEvent.click(salesButton);
+    expect(screen.getByLabelText(/work email/i)).toBeDefined();
   });
 
   it("respects quality requirements and excludes preview/conflicting models in top-3 comparison", () => {
@@ -316,11 +317,13 @@ describe("Day 4 Dashboard — Analytics Helpers & UI", () => {
       <CalculationResults result={result} workloads={[HIGH_SAVINGS_WORKLOAD]} />,
     );
     expect(
-      screen.getByRole("heading", { name: /public report sharing — coming soon/i }),
+      screen.getByRole("heading", { name: /shareable public report/i }),
     ).toBeDefined();
-    expect(screen.getByText(/not yet enabled/i)).toBeDefined();
     expect(
-      screen.queryByRole("link", { name: /share|public report/i }),
+      screen.getByRole("button", { name: /create shareable link/i }),
+    ).toBeDefined();
+    expect(
+      screen.queryByRole("link", { name: /open report/i }),
     ).toBeNull();
   });
 

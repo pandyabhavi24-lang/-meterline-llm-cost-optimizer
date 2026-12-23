@@ -1,6 +1,6 @@
 # Meterline – System Architecture
 
-**Last Updated:** December 20, 2026 (Day 2 Deterministic Cost Engine)
+**Last Updated:** December 23, 2026 (Days 1–6 Complete)
 
 ---
 
@@ -72,8 +72,26 @@
 - Encoding workload parameters or financials into URL query strings is intentionally avoided to prevent exposing private user data and trusting unvalidated client-side numbers.
 - Once backend persistence is added, reports should store only the sanitized `SanitizedPublicReportSummary` payload behind unguessable server-generated identifiers.
 
-### Planned (Day 5+ — Not Yet Implemented)
-- Durable shared usage ledger, persistent public report storage (Supabase), and live email/lead delivery (Resend).
+### Implemented (Day 5 Step 1 — Supabase Database Foundation)
+- Dependencies installed: `@supabase/supabase-js` (`^2.121.0`) and `resend` (`^6.51.2`, email sending not yet implemented).
+- `supabase/migrations/20261223154600_day5_foundation.sql` — Timestamped SQL migration defining:
+  - Tables: `public_reports`, `leads`, `ai_daily_budget`, `ai_budget_reservations`, `api_rate_limits` with RLS enabled and default-deny grants (`revoke all` from `public`, `anon`, `authenticated`; access granted only to `service_role`).
+  - Atomic PostgreSQL RPCs (`SECURITY DEFINER`, fixed `search_path = pg_catalog, public`, `for update` row locking, `service_role` execute-only): `reserve_ai_budget`, `reconcile_ai_budget` (idempotent; retains reservation when `p_actual_cost_usd` is `null`), and `check_and_increment_rate_limit`.
+  - UTC used for daily budget days and rate-limit windows; salted SHA-256 `ip_hash` only (no raw IP storage).
+- `src/lib/db/supabase-server.ts` — Server-only Supabase client helper (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`), salted IP hashing (`hashClientIp`), and input-validated typed RPC wrappers (`reserveAiBudgetRpc`, `reconcileAiBudgetRpc`, `checkAndIncrementRateLimitRpc`).
+- **Status Note:** This migration has **not** yet been applied to a live Supabase project, and `POST /api/workload-intake` is **not** yet connected to these RPCs. The global `< $5/day` hard cap is therefore **not** active in production until Step 2 connects the API to the applied database.
+
+### Implemented (Day 5–6 — Complete Backend, Public Reports, Leads, Email & Hardening)
+- `src/lib/security/request-security.ts` — Bounded raw JSON body reader (`readJsonWithSizeLimit` returning `413` before `JSON.parse`), trusted proxy IP extraction (`x-vercel-forwarded-for` → `x-real-ip` → `x-forwarded-for`), fail-closed production `IP_HASH_SALT` resolver, SHA-256 salted rate-limit bucket builder, `APP_URL` and `REPORT_TTL_DAYS` helpers.
+- `src/lib/ai/intake-handler.ts` — Wired to atomic Supabase RPCs (`check_and_increment_rate_limit`, `reserve_ai_budget`, `reconcile_ai_budget`) when configured, **failing closed (`503`) in production** if Supabase or `IP_HASH_SALT` is missing (zero production fallback to in-memory ledger). Keeps conservative reservations when provider usage metadata is missing/uncertain.
+- `src/lib/reports/{report-service,reports-handler}.ts`, `src/app/api/reports/route.ts`, `src/app/reports/[slug]/page.tsx` — Public shareable report creation (`POST /api/reports`) with Zod validation, server-side deterministic recomputation (never trusting client totals), PII/workload-ID removal via `buildSanitizedPublicReportSummary()`, 192-bit CSPRNG URL-safe slug, expiration/revocation support, and dynamic Next.js 16 `cacheComponents`-compatible read-only page using `connection()` + `<Suspense>`.
+- `src/lib/email/resend.ts` — Server-only Resend wrapper with HTML escaping, plain-text fallback, optional internal high-value lead alert, and honest status reporting (`accepted`, `skipped`, `failed`).
+- `src/lib/leads/{lead-schema,leads-handler}.ts`, `src/app/api/leads/route.ts`, `src/components/results/lead-capture-form.tsx` — Lead capture with Zod validation, explicit consent, honeypot field, hashed-IP rate limiting, 24-hour deduplication, DB-first persistence before email delivery, and Smart CTA / report-email integration.
+- `src/components/results/report-preview.tsx` — Upgraded with real shareable link creation, copy/open controls, and optional `"Email report link"` form.
+- `src/components/results/smart-cta.tsx` — Connected `sales` (`> $1,000/mo`) and `notify` (`< $50/mo`) CTAs to `LeadCaptureForm`.
+
+### Pending External Provisioning (Not Yet Live)
+- Applying `supabase/migrations/20261223154600_day5_foundation.sql` to a live Supabase project, verifying a sender domain in Resend, configuring production env vars in Vercel, and executing live end-to-end smoke + Lighthouse audits against the deployed URL.
 
 ---
 

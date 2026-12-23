@@ -147,8 +147,8 @@ export interface IntakeBudgetMetadata {
   dailyLimitUsd: number;
   reservedOrSpentUsd: number;
   remainingUsd: number;
-  accountingMode: "process_local";
-  isGloballyEnforced: false;
+  accountingMode: "process_local" | "supabase_atomic";
+  isGloballyEnforced: boolean;
 }
 
 export interface IntakeMetadata {
@@ -171,8 +171,10 @@ export interface IntakeApiSuccessResponse {
 
 export type IntakeErrorCode =
   | "INVALID_REQUEST"
+  | "PAYLOAD_TOO_LARGE"
   | "AI_NOT_CONFIGURED"
   | "INVALID_BUDGET_CONFIG"
+  | "BUDGET_BACKEND_UNAVAILABLE"
   | "RATE_LIMITED"
   | "BUDGET_EXCEEDED"
   | "PROVIDER_TIMEOUT"

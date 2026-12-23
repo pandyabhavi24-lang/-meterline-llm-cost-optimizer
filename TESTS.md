@@ -1,6 +1,6 @@
 # Meterline – Testing Strategy & Verification Plan
 
-**Last Updated:** December 20, 2026 (Day 2 Deterministic Cost Engine)
+**Last Updated:** December 23, 2026 (Days 1–6 Complete)
 
 ---
 
@@ -89,12 +89,43 @@
 
 ---
 
-## 6. Planned Test Suites (Day 5+)
+## 6. Day 5 Step 1 Supabase Foundation Tests (Static & Mocked Only)
 
-### 5.1 Extended Cost & UI Integration Tests
-- DeepSeek Peak vs. Off-Peak UTC window modeling once workloads capture UTC traffic splits.
-- Cache write vs. hit ratio break-even modeling once workloads capture cache TTL and write frequency.
+- `src/test/supabase-foundation.test.ts` (10 unit/static tests — **NOT** live Supabase integration tests):
+  1. Static migration check confirming all 5 tables exist with RLS enabled and `anon`/`authenticated`/`public` access revoked.
+  2. Static constraint check verifying `< $5.00` daily budget CHECK, UTC accounting, foreign keys, and 64-char hex `ip_hash` (no raw IP columns).
+  3. Static RPC security check verifying `SECURITY DEFINER`, fixed `search_path = pg_catalog, public`, `for update` row locks, and `service_role`-only `EXECUTE` grants on all 3 RPCs.
+  4. Server-only helper config validation (missing/invalid `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` fail closed).
+  5. Deterministic salted SHA-256 IP hashing (`hashClientIp`).
+  6. Mocked atomic budget reservation, exhaustion, and concurrent `Promise.all` reservation test (cannot overspend).
+  7. Mocked idempotent reconciliation test (including `actualCostUsd: null` retaining the reservation safely).
+  8. Mocked UTC fixed-window rate-limit boundary test.
+  9. Client-side input validation test ensuring invalid inputs fail before calling `rpc`.
 
-### 5.2 Live Integration & Persistence Tests
-- Live end-to-end Gemini API smoke verification when a real `LLM_API_KEY` is configured (outside automated CI).
-- Shared durable usage ledger and persistence tests once Supabase/KV infrastructure is added.
+---
+
+## 7. Day 5–6 API, Reports, Leads & Email Tests (Mocked Only)
+
+- `src/test/day5-integration.test.ts` (13 unit/mocked integration tests — **NOT** live external API tests):
+  1. Gemini intake fails closed (`503`) in production when Supabase is not configured.
+  2. Gemini intake fails closed (`503`) in production when `IP_HASH_SALT` is missing.
+  3. Oversized intake payload rejected with `413 PAYLOAD_TOO_LARGE` before calling RPCs or Gemini.
+  4. Shared atomic RPC path reports `accountingMode: "supabase_atomic"` and `isGloballyEnforced: true`.
+  5. Gemini timeout retains reservation (`actualCostUsd: null`).
+  6. Shared rate-limit exhaustion (`429`), budget exhaustion (`429`), and RPC error (`503`).
+  7. Report creation generates unique CSPRNG slugs, recomputes totals server-side (ignores tampered client totals), and strips workload IDs/PII.
+  8. Expiration and revocation helper (`isReportUnavailable`) marks expired/revoked reports unavailable.
+  9. Report creation returns `503` on Supabase insert failure.
+  10. Valid sales lead saves hashed IP, server-verified savings from report slug, escapes HTML, and accepts Resend send.
+  11. Resend failure preserves saved lead (`email_status: "failed"`) without leaking provider secrets.
+  12. Invalid email (`400`), missing consent (`400`), honeypot (`202` with zero DB write), duplicate (`409`), rate limit (`429`), and DB error (`503`).
+  13. HTML escaping and `skipped` outcome when Resend credentials are missing.
+
+---
+
+## 8. Known Gaps (Live Verification Pending)
+
+- Live end-to-end Gemini API smoke verification when a real `LLM_API_KEY` is configured (outside CI).
+- Live PostgreSQL / Supabase integration tests verifying real `FOR UPDATE` row-level locking, RLS denial for `anon`/`authenticated`, and concurrent RPC calls after migration deployment.
+- Live Resend email delivery verification after domain verification.
+- Deployed Vercel smoke tests and Lighthouse / visual browser audits at `375px`, `768px`, `1280px`, and `1440px`.

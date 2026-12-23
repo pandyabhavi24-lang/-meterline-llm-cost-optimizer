@@ -689,8 +689,8 @@ export function CalculationResults({
         </details>
       </section>
 
-      {/* Privacy-safe shareable public report preview */}
-      <ReportPreview result={result} />
+      {/* Privacy-safe shareable public report */}
+      <ReportPreview result={result} workloads={workloads} />
     </div>
   );
 }
